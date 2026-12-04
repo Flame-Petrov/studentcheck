@@ -227,3 +227,51 @@ export function computeStudentStats(payload) {
 
     return { courses, students };
 }
+
+/**
+ * Per-discipline attendance counts for the discipline list and a discipline's
+ * page. One rule everywhere: every enrolled student is counted against every
+ * lesson held in the discipline, so
+ *   attended + absent + missing = held   (missing = no scan / saved absence,
+ *                                          e.g. lessons before they enrolled)
+ *   rate = all attendances / (students × lessons held)
+ *
+ * @param payload       GET /statistics/students payload
+ * @param studentStats  computeStudentStats(payload)
+ * @returns {Map<number, { id, name, held, attended, possible, rate, low,
+ *   students: Array<{ student, attended, absent, missing, below }> }>}
+ *   in the payload's course order (by name).
+ */
+export function computeClassStats(payload, studentStats) {
+    const heldByCourse = new Map();
+    for (const lesson of payload?.lessons || []) {
+        heldByCourse.set(lesson[1], (heldByCourse.get(lesson[1]) || 0) + 1);
+    }
+    const classes = new Map();
+    for (const c of payload?.courses || []) {
+        const id = Number(c.id);
+        classes.set(id, { id, name: String(c.name || ''), held: heldByCourse.get(id) || 0, attended: 0, students: [] });
+    }
+    for (const student of studentStats?.students || []) {
+        for (const course of student.courses) {
+            const cls = classes.get(course.id);
+            if (!cls) continue;
+            // course.held = lessons with a record for this student
+            const attended = Math.min(course.attended, cls.held);
+            cls.students.push({
+                student,
+                attended,
+                absent: Math.max(0, course.held - course.attended),
+                missing: Math.max(0, cls.held - course.held),
+                below: isBelow(attended, cls.held)
+            });
+            cls.attended += attended;
+        }
+    }
+    for (const cls of classes.values()) {
+        cls.possible = cls.students.length * cls.held;
+        cls.rate = ratePercent(cls.attended, cls.possible);
+        cls.low = cls.students.filter((s) => s.below).length;
+    }
+    return classes;
+}

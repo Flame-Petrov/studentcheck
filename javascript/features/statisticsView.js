@@ -3,22 +3,23 @@
  *
  * Two lists under the totals, switched with "По дисциплини | По студенти":
  *
- * По дисциплини — built from data the API already provides:
- *   GET /classes                      -> disciplines + lessons held (completed_classes_count)
- *   GET /attendance/summary?class_id  -> enrolled students + lessons each attended
- *   Totals: disciplines, unique students, lessons held, average attendance.
- *   Per discipline: students, lessons, average attendance, students below 50%.
+ * Everything comes from one request, GET /statistics/students (cached), with
+ * the numbers computed in javascript/features/studentStats.js.
  *
- * По студенти — GET /statistics/students (one request, metrics computed in
- * javascript/features/studentStats.js): every student's overall rate, and on
- * the student's own page (#statistics/student/<id>, Back returns to the list)
- * rate per discipline, trend by week/month, absence streaks, lateness, early
- * leaving, time in class and the distance to the 50% threshold.
+ * По дисциплини — totals (disciplines, students, lessons held, attendance %)
+ * and per discipline its students, lessons and attendance %
+ * (computeClassStats: all attendances / (students × lessons held)).
  *
- * A discipline's own page (#statistics/class/<id>, opened from its row) uses
- * the same per-student data: average attendance (same formula as the row),
- * students below 50%, attendance per lesson, trend, and its students (each
- * linking to the student's page).
+ * По студенти — every student's overall rate, and on the student's own page
+ * (#statistics/student/<id>, Back returns to the list) rate per discipline,
+ * trend by week/month, absence streaks, lateness, early leaving, time in class
+ * and the distance to the 50% threshold.
+ *
+ * A discipline's own page (#statistics/class/<id>, opened from its row): its
+ * attendance % (same number as the row) and a table of its students with how
+ * many lessons each attended out of those held, absences and lessons without
+ * a record; searchable, sortable, each student linking to the student's page.
+ * Its lessons are listed below, collapsed.
  *
  * Each lesson there opens the lesson's page (#statistics/class/<id>/lesson/<id>):
  * who was absent, who was present (arrival / leaving time, late, left early)
@@ -32,17 +33,16 @@
 
 import { SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
 import { authHeaders } from '../api/authFetch.js';
-import { fetchClasses } from '../api/classApi.js';
 import { cacheKey, teacherScope, readCache, isFresh, revalidate } from '../data/cache.js';
 import { showLoadError, showStaleNote, hideStaleNote, endBusy, showSkeletonRows } from '../ui/skeleton.js';
 import {
-    computeStudentStats, trend, trendDirection,
+    computeStudentStats, computeClassStats, trend, trendDirection,
     LOW_ATTENDANCE_PERCENT, LATE_GRACE_MINUTES, EARLY_GRACE_MINUTES
 } from './studentStats.js';
 
 const MAX_AGE_MS = 60 * 1000;
-const CONCURRENCY = 4;
 const MODE_KEY = 'tp.stats.mode';
+const CLASS_SORT_KEY = 'tp.stats.classSort';
 const TREND_UNIT_KEY = 'tp.stats.trendUnit';
 const DETAIL_PREFIX = '#statistics/student/';
 const CLASS_PREFIX = '#statistics/class/';
@@ -80,28 +80,11 @@ function writePref(key, value) {
     try { sessionStorage.setItem(key, value); } catch (_) {}
 }
 
-export function statisticsKey() {
-    return cacheKey(teacherScope(), 'statistics');
-}
-
-function studentStatisticsKey() {
+function statisticsKey() {
     return cacheKey(teacherScope(), 'statistics-students');
 }
 
-async function fetchSummary(classId) {
-    const res = await fetch(SERVER_BASE_URL + ENDPOINTS.classAttendanceSummary(classId), {
-        headers: authHeaders({ 'Accept': 'application/json' })
-    });
-    if (!res.ok) {
-        const error = new Error(`Attendance summary failed (${res.status})`);
-        error.status = res.status;
-        throw error;
-    }
-    const data = await res.json();
-    return Array.isArray(data?.items) ? data.items : [];
-}
-
-async function fetchStudentStatistics() {
+async function fetchStatistics() {
     const res = await fetch(SERVER_BASE_URL + ENDPOINTS.statisticsStudents, {
         headers: authHeaders({ 'Accept': 'application/json' })
     });
@@ -119,53 +102,83 @@ async function fetchStudentStatistics() {
     };
 }
 
-/** Run `fn` over `items` with at most `limit` requests in flight. */
-async function mapLimited(items, limit, fn) {
-    const results = new Array(items.length);
-    let next = 0;
-    const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-        while (next < items.length) {
-            const index = next++;
-            results[index] = await fn(items[index]);
-        }
-    });
-    await Promise.all(workers);
-    return results;
+// ---------- data: one payload for every list and page ----------
+
+let studentStats = null;      // computeStudentStats() result (+ byId)
+let classData = null;         // computeClassStats() result: Map course id -> numbers
+let studentPayload = null;    // the payload both were computed from
+let loading = null;
+
+/** Compute everything from a payload; false when it is the one already shown. */
+function usePayload(payload) {
+    if (payload === studentPayload && studentStats) return false;
+    studentPayload = payload;
+    studentStats = computeStudentStats(payload);
+    studentStats.byId = new Map(studentStats.students.map((s) => [s.id, s]));
+    classData = computeClassStats(payload, studentStats);
+    return true;
 }
 
-async function computeStatistics() {
-    const classes = (await fetchClasses()).classes || [];
-    const perClass = await mapLimited(classes, CONCURRENCY, async (cls) => {
-        const items = await fetchSummary(cls.id);
-        const lessons = Math.max(0, Number(cls.completed_classes_count) || 0);
-        const attended = items.map((i) => Math.min(lessons, Math.max(0, Number(i.attendance_count) || 0)));
-        const totalAttended = attended.reduce((a, b) => a + b, 0);
-        const possible = items.length * lessons;
-        return {
-            id: String(cls.id),
-            name: String(cls.name || ''),
-            students: items.length,
-            studentIds: items.map((i) => String(i.student_id ?? i.id ?? '')),
-            lessons,
-            attended: totalAttended,
-            possible,
-            low: lessons > 0 ? attended.filter((n) => (n / lessons) * 100 < LOW_ATTENDANCE_PERCENT).length : 0
-        };
-    });
+function renderAll() {
+    renderOverview();
+    renderStudentList();
+    if (detail) renderCurrentDetail();
+}
 
-    const unique = new Set();
-    perClass.forEach((c) => c.studentIds.forEach((id) => { if (id) unique.add(id); }));
-    const attended = perClass.reduce((a, c) => a + c.attended, 0);
-    const possible = perClass.reduce((a, c) => a + c.possible, 0);
-    return {
-        totals: {
-            classes: perClass.length,
-            students: unique.size,
-            lessons: perClass.reduce((a, c) => a + c.lessons, 0),
-            average: possible > 0 ? Math.round((attended / possible) * 100) : null
-        },
-        classes: perClass.map(({ studentIds, ...rest }) => rest)
+/** Show the cached payload at once; fetch a new one when it is stale (or forced). */
+function load({ force = false } = {}) {
+    const key = statisticsKey();
+    const cached = readCache(key);
+    if (cached && usePayload(cached.data)) renderAll();
+    if (!force && isFresh(cached, MAX_AGE_MS)) return Promise.resolve();
+    if (loading) return loading;
+    loading = revalidate(key, fetchStatistics)
+        .then(({ data, current }) => {
+            if (!current) return;
+            hideStaleNote(els.stale);
+            hideStaleNote(els.studentsStale);
+            if (usePayload(data)) renderAll();
+        })
+        .catch(onLoadError)
+        .finally(() => { loading = null; });
+    return loading;
+}
+
+function onLoadError(error) {
+    console.error('Statistics load failed:', error);
+    if (error?.status === 401) {
+        document.dispatchEvent(new CustomEvent('app:authexpired'));
+        return;
+    }
+    const retry = () => {
+        hideStaleNote(els.stale);
+        hideStaleNote(els.studentsStale);
+        if (!rendered) showSkeletonRows(els.list, { count: 3 });
+        if (!studentsRendered) showSkeletonRows(els.studentList, { count: 3 });
+        if (detail && !studentStats) renderDetailLoading();
+        load({ force: true });
     };
+    if (studentStats) {
+        // The cached numbers stay on screen with a discreet "couldn't refresh"
+        showStaleNote(els.stale, retry);
+        showStaleNote(els.studentsStale, retry);
+        return;
+    }
+    els.region?.removeAttribute('aria-busy');
+    els.status?.remove();
+    els.status = null;
+    els.studentsLoading?.remove();
+    els.studentsLoading = null;
+    Object.values(els.tiles).forEach((tile) => { tile.textContent = '—'; });
+    showLoadError(els.list, t('tp_stats_error', 'Неуспешно зареждане на статистиката.'), retry);
+    showLoadError(els.studentList, t('tp_stats_students_error', 'Неуспешно зареждане на студентите.'), retry);
+    if (detail) {
+        els.detail.removeAttribute('aria-busy');
+        els.detail.replaceChildren(backButton());
+        const box = el('div');
+        els.detail.appendChild(box);
+        showLoadError(box, t('tp_stats_error', 'Неуспешно зареждане на статистиката.'), retry);
+    }
 }
 
 // ---------- shared rendering helpers ----------
@@ -215,8 +228,6 @@ function rateFigure(rate, label) {
 // ---------- По дисциплини ----------
 
 let rendered = false;
-let lastData = null;
-let loading = null;
 
 function bind() {
     if (bound) return;
@@ -262,39 +273,38 @@ function bind() {
     els.detail?.addEventListener('click', onDetailLinkClick);
 
     document.addEventListener('app:languagechange', () => {
-        if (lastData) render(lastData);
-        if (studentStats) renderStudentList();
-        if (detail) renderCurrentDetail();
+        if (studentStats) renderAll();
     });
 }
 
-function render(data) {
-    lastData = data;
-    const { totals, classes } = data;
-    els.tiles.classes.textContent = String(totals.classes);
-    els.tiles.students.textContent = String(totals.students);
-    els.tiles.lessons.textContent = String(totals.lessons);
-    els.tiles.average.textContent = pct(totals.average);
+/** Totals + one row per discipline: students, lessons held, attendance %. */
+function renderOverview() {
+    if (!classData || !els.list) return;
+    const classes = Array.from(classData.values());
+    const held = classes.reduce((a, c) => a + c.held, 0);
+    const attended = classes.reduce((a, c) => a + c.attended, 0);
+    const possible = classes.reduce((a, c) => a + c.possible, 0);
+    els.tiles.classes.textContent = String(classes.length);
+    els.tiles.students.textContent = String(studentStats.students.length);
+    els.tiles.lessons.textContent = String(held);
+    els.tiles.average.textContent = pct(possible > 0 ? Math.round((attended / possible) * 100) : null);
 
     const fragment = document.createDocumentFragment();
     classes.forEach((c) => {
-        const average = c.possible > 0 ? Math.round((c.attended / c.possible) * 100) : null;
         const li = el('li');
-        li.dataset.classId = c.id;
+        li.dataset.classId = String(c.id);
         const link = el('a', 'tp-stats-row tp-stats-row--link');
         link.href = `${CLASS_PREFIX}${c.id}`;
-        link.dataset.classLink = c.id;
+        link.dataset.classLink = String(c.id);
 
         const main = el('div', 'tp-stats-main');
         main.append(
             el('h3', 'tp-stats-name', c.name),
-            el('p', 'tp-stats-meta', `${countText(c.students, 'tp_stats_students_one', '{n} студент', 'tp_stats_students_many', '{n} студенти')} · ${countText(c.lessons, 'tp_stats_lessons_one', '{n} занятие', 'tp_stats_lessons_many', '{n} занятия')}`)
+            el('p', 'tp-stats-meta', `${countText(c.students.length, 'tp_stats_students_one', '{n} студент', 'tp_stats_students_many', '{n} студенти')} · ${countText(c.held, 'tp_stats_lessons_one', '{n} занятие', 'tp_stats_lessons_many', '{n} занятия')}`)
         );
 
-        const figure = rateFigure(average, t('tp_stats_average', 'Средна посещаемост'));
-        if (c.low > 0) {
-            figure.appendChild(el('span', 'tp-stats-low', countText(c.low, 'tp_stats_low_one', '{n} под 50%', 'tp_stats_low_many', '{n} под 50%')));
-        } else if (c.lessons === 0) {
+        const figure = rateFigure(c.rate, t('tp_cls_rate_title', 'Посещаемост на дисциплината'));
+        if (c.held === 0) {
             figure.appendChild(el('span', 'tp-stats-note', t('tp_stats_no_lessons', 'Няма проведени занятия')));
         }
 
@@ -314,43 +324,6 @@ function render(data) {
     }
 }
 
-function onError(error) {
-    console.error('Statistics load failed:', error);
-    if (error?.status === 401) {
-        document.dispatchEvent(new CustomEvent('app:authexpired'));
-        return;
-    }
-    const retry = () => {
-        hideStaleNote(els.stale);
-        if (!rendered) showSkeletonRows(els.list, { count: 3 });
-        refresh({ force: true });
-    };
-    if (rendered) {
-        showStaleNote(els.stale, retry);
-        return;
-    }
-    els.region?.removeAttribute('aria-busy');
-    els.status?.remove();
-    els.status = null;
-    Object.values(els.tiles).forEach((tile) => { tile.textContent = '—'; });
-    showLoadError(els.list, t('tp_stats_error', 'Неуспешно зареждане на статистиката.'), retry);
-}
-
-export function refresh({ force = false } = {}) {
-    const key = statisticsKey();
-    if (!force && rendered && isFresh(readCache(key), MAX_AGE_MS)) return Promise.resolve();
-    if (loading) return loading;
-    loading = revalidate(key, computeStatistics)
-        .then(({ data, current }) => {
-            if (!current) return;
-            hideStaleNote(els.stale);
-            render(data);
-        })
-        .catch(onError)
-        .finally(() => { loading = null; });
-    return loading;
-}
-
 // ---------- mode switch ----------
 
 let mode = 'classes';
@@ -363,80 +336,11 @@ function setMode(next, { persist = true } = {}) {
     });
     if (els.classesPane) els.classesPane.hidden = mode !== 'classes';
     if (els.studentsPane) els.studentsPane.hidden = mode !== 'students';
-    if (mode === 'students') loadStudents();
-}
-
-// ---------- По студенти: data ----------
-
-let studentStats = null;      // computeStudentStats() result
-let studentPayload = null;    // the payload it was computed from
-let studentsRendered = false;
-let studentsLoading = null;
-
-function useStudentPayload(payload) {
-    if (payload === studentPayload && studentStats) return;
-    studentPayload = payload;
-    studentStats = computeStudentStats(payload);
-    studentStats.byId = new Map(studentStats.students.map((s) => [s.id, s]));
-}
-
-function loadStudents({ force = false } = {}) {
-    const key = studentStatisticsKey();
-    if (!studentsRendered) {
-        const cached = readCache(key);
-        if (cached) {
-            useStudentPayload(cached.data);
-            onStudentsReady();
-        }
-    }
-    if (!force && studentsRendered && isFresh(readCache(key), MAX_AGE_MS)) return Promise.resolve();
-    if (studentsLoading) return studentsLoading;
-    studentsLoading = revalidate(key, fetchStudentStatistics)
-        .then(({ data, current }) => {
-            if (!current) return;
-            hideStaleNote(els.studentsStale);
-            useStudentPayload(data);
-            onStudentsReady();
-        })
-        .catch(onStudentsError)
-        .finally(() => { studentsLoading = null; });
-    return studentsLoading;
-}
-
-function onStudentsReady() {
-    renderStudentList();
-    if (detail) renderCurrentDetail();
-}
-
-function onStudentsError(error) {
-    console.error('Student statistics load failed:', error);
-    if (error?.status === 401) {
-        document.dispatchEvent(new CustomEvent('app:authexpired'));
-        return;
-    }
-    const retry = () => {
-        hideStaleNote(els.studentsStale);
-        if (!studentsRendered) showSkeletonRows(els.studentList, { count: 3 });
-        if (detail && !studentStats) renderDetailLoading();
-        loadStudents({ force: true });
-    };
-    if (studentsRendered) {
-        showStaleNote(els.studentsStale, retry);
-        return;
-    }
-    els.studentsLoading?.remove();
-    els.studentsLoading = null;
-    const message = t('tp_stats_students_error', 'Неуспешно зареждане на студентите.');
-    showLoadError(els.studentList, message, retry);
-    if (detail) {
-        els.detail.replaceChildren(backButton());
-        const box = el('div');
-        els.detail.appendChild(box);
-        showLoadError(box, message, retry);
-    }
 }
 
 // ---------- По студенти: list ----------
+
+let studentsRendered = false;
 
 function normalizeSearch(value) {
     return String(value || '').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
@@ -538,9 +442,7 @@ function onClassLinkClick(event) {
 }
 
 function classNameOf(id) {
-    return studentPayload?.courses?.find((c) => String(c.id) === String(id))?.name
-        || lastData?.classes?.find((c) => String(c.id) === String(id))?.name
-        || '';
+    return classData?.get(Number(id))?.name || '';
 }
 
 /**
@@ -917,47 +819,29 @@ function renderDetail(id) {
 // ---------- one discipline ----------
 
 /**
- * Discipline numbers from the per-student payload. The average and "below
- * 50%" use the same formula as the discipline's row (attended out of every
- * lesson held, per enrolled student), so the two always agree.
+ * One discipline: its counts (computeClassStats) plus its lessons with how
+ * many of the enrolled students were present / have a record in each.
  */
 function classStats(classId) {
     const id = Number(classId);
-    const course = (studentPayload?.courses || []).find((c) => Number(c.id) === id);
-    if (!course) return null;
-    const lessons = (studentPayload.lessons || []).filter((l) => l[1] === id);
-    const rows = studentStats.students
-        .map((s) => ({ student: s, course: s.courses.find((c) => c.id === id) }))
-        .filter((r) => r.course);
-    const perLesson = new Map(lessons.map((l) => [l[0], { lesson: l, present: 0, recorded: 0 }]));
-    const entries = [];
-    rows.forEach(({ student }) => student.entries.forEach((e) => {
-        if (e.lesson[1] !== id) return;
-        entries.push(e);
+    const cls = classData?.get(id);
+    if (!cls) return null;
+    const perLesson = new Map((studentPayload.lessons || [])
+        .filter((l) => l[1] === id)
+        .map((l) => [l[0], { lesson: l, present: 0, recorded: 0 }]));
+    cls.students.forEach(({ student }) => student.entries.forEach((e) => {
         const pl = perLesson.get(e.lesson[0]);
         if (!pl) return;
         pl.recorded += 1;
         if (e.record.present) pl.present += 1;
     }));
-    const held = lessons.length;
-    const attended = rows.reduce((a, r) => a + r.course.attended, 0);
-    const possible = rows.length * held;
-    const recordedLessons = Array.from(perLesson.values()).filter((p) => p.recorded > 0);
-    const dated = Array.from(perLesson.values()).filter((p) => p.lesson[2] !== null).sort((a, b) => b.lesson[2] - a.lesson[2]);
+    const all = Array.from(perLesson.values());
+    const dated = all.filter((p) => p.lesson[2] !== null).sort((a, b) => b.lesson[2] - a.lesson[2]);
     return {
-        id,
-        name: String(course.name || ''),
-        rows,
-        held,
-        attended,
-        possible,
-        average: possible > 0 ? Math.round((attended / possible) * 100) : null,
-        low: held > 0 ? rows.filter((r) => (r.course.attended / held) * 100 < LOW_ATTENDANCE_PERCENT).length : 0,
-        perLessonAvg: recordedLessons.length ? recordedLessons.reduce((a, p) => a + p.present, 0) / recordedLessons.length : null,
-        last: dated[0] || null,
+        ...cls,
+        rows: cls.students,
         // newest first; lessons migrated without a date at the end
-        lessons: [...dated, ...Array.from(perLesson.values()).filter((p) => p.lesson[2] === null)],
-        entries
+        lessons: [...dated, ...all.filter((p) => p.lesson[2] === null)]
     };
 }
 
@@ -981,46 +865,183 @@ function lessonRow(p, classId) {
             ? tf('tp_cls_attended_of', '{a} от {h} присъстваха', { a: p.present, h: p.recorded })
             : t('tp_cls_no_records', 'Няма записи за това занятие'))
     );
-    const rate = p.recorded > 0 ? Math.round((p.present / p.recorded) * 100) : null;
-    link.append(main, rateFigure(rate, t('tp_stats_average', 'Средна посещаемост')), chevronIcon());
+    link.append(main, chevronIcon());
     li.appendChild(link);
     return li;
 }
 
-function classStudentRow({ student, course }) {
-    const li = el('li');
-    const link = el('a', 'tp-stats-row tp-stats-row--link');
-    link.href = `${DETAIL_PREFIX}${student.id}`;
-    link.dataset.studentId = String(student.id);
-    const main = el('div', 'tp-stats-main');
-    const meta = [];
-    if (student.facultyNumber) meta.push(student.facultyNumber);
-    meta.push(course.held > 0
-        ? tf('tp_stats_of_lessons', '{a} от {h} занятия', { a: course.attended, h: course.held })
-        : t('tp_stats_no_lessons', 'Няма проведени занятия'));
-    main.append(el('h4', 'tp-stats-name', student.name), el('p', 'tp-stats-meta', meta.join(' · ')));
-    const figure = rateFigure(course.rate, student.name);
-    const flags = [];
-    if (course.below) flags.push(t('tp_cls_below', 'Под 50%'));
-    if (course.streak.current >= 2) flags.push(tf('tp_stats_streak_badge', '{n} поредни отсъствия', { n: course.streak.current }));
-    if (flags.length) figure.appendChild(el('span', 'tp-stats-low tp-stats-flags', flags.join(' · ')));
-    link.append(main, figure, chevronIcon());
-    li.appendChild(link);
-    return li;
+// Search text of the discipline page being shown (kept across re-renders)
+let classView = { id: null, query: '' };
+// Disciplines whose "Занятия" list is expanded
+const openLessons = new Set();
+
+function sortClassRows(rows, sort) {
+    const collator = new Intl.Collator(lang() === 'en' ? 'en' : 'bg', { sensitivity: 'base' });
+    const byName = (a, b) => collator.compare(a.student.name, b.student.name) || a.student.id - b.student.id;
+    const list = rows.slice();
+    if (sort === 'attended') list.sort((a, b) => a.attended - b.attended || b.absent - a.absent || byName(a, b));
+    else list.sort(byName);
+    return list;
+}
+
+/** One table row: name (+ faculty no.), "attended / held", absences, lessons without a record. */
+function attendanceRow(r, held, showMissing) {
+    const tr = el('tr', r.below ? 'is-low' : null);
+    const nameCell = el('th', 'tp-att-student');
+    nameCell.scope = 'row';
+    const link = el('a', 'tp-att-name', r.student.name);
+    link.href = `${DETAIL_PREFIX}${r.student.id}`;
+    link.dataset.studentId = String(r.student.id);
+    nameCell.appendChild(link);
+    if (r.student.facultyNumber) nameCell.appendChild(el('span', 'tp-att-fn', r.student.facultyNumber));
+
+    const count = el('td', 'tp-att-num tp-att-count');
+    if (held > 0) {
+        const of = el('span', 'tp-att-of', ` / ${held}`);
+        of.setAttribute('aria-hidden', 'true');
+        count.append(
+            el('strong', 'tp-att-attended', String(r.attended)),
+            of,
+            el('span', 'tp-visually-hidden', ` ${tf('tp_cls_of_held', 'от {n}', { n: held })}`)
+        );
+        if (r.below) count.appendChild(el('span', 'tp-att-flag', t('tp_cls_below', 'Под 50%')));
+    } else {
+        count.textContent = '—';
+    }
+    tr.append(nameCell, count, el('td', 'tp-att-num', held > 0 ? String(r.absent) : '—'));
+    if (showMissing) tr.appendChild(el('td', 'tp-att-num tp-att-missing', r.missing > 0 ? String(r.missing) : '—'));
+    return tr;
+}
+
+function searchBox(id, controls, value) {
+    const box = el('div', 'tp-search');
+    box.setAttribute('role', 'search');
+    const label = el('label', 'tp-visually-hidden', t('tp_stats_student_search_label', 'Търси студент'));
+    label.htmlFor = id;
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('class', 'tp-icon tp-search-icon');
+    icon.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#tp-i-search');
+    icon.appendChild(use);
+    const input = el('input', 'tp-search-input');
+    input.id = id;
+    input.type = 'search';
+    input.placeholder = t('tp_stats_student_search', 'Търси студент');
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.value = value;
+    input.setAttribute('aria-controls', controls);
+    box.append(label, icon, input);
+    return { box, input };
+}
+
+/** "Присъствия по студенти": searchable, sortable table of the discipline's students. */
+function classStudentsSection(c) {
+    const section = el('section', 'tp-att');
+    section.setAttribute('aria-labelledby', 'statsClassStudentsTitle');
+    const heading = el('h3', 'tp-stats-subheading', t('tp_cls_students_title', 'Присъствия по студенти'));
+    heading.id = 'statsClassStudentsTitle';
+    section.appendChild(heading);
+    if (c.rows.length === 0) {
+        section.appendChild(el('p', 'tp-empty', t('tp_cls_no_students', 'В дисциплината няма записани студенти.')));
+        return section;
+    }
+
+    const toolbar = el('div', 'tp-stats-toolbar');
+    const { box, input } = searchBox('statsClassSearch', 'statsClassTable', classView.query);
+    const sortLabel = el('label', 'tp-visually-hidden', t('tp_stats_sort_label', 'Подреди'));
+    sortLabel.htmlFor = 'statsClassSort';
+    const select = el('select', 'tp-select');
+    select.id = 'statsClassSort';
+    [['name', t('tp_stats_sort_name', 'По име')], ['attended', t('tp_cls_sort_attended', 'Най-малко присъствия')]]
+        .forEach(([value, label]) => {
+            const option = el('option', null, label);
+            option.value = value;
+            select.appendChild(option);
+        });
+    select.value = readPref(CLASS_SORT_KEY, ['name', 'attended'], 'name');
+    toolbar.append(box, sortLabel, select);
+
+    // "Без запис" only when some student has lessons without a record
+    const showMissing = c.rows.some((r) => r.missing > 0);
+    const wrap = el('div', 'tp-att-wrap');
+    const table = el('table', 'tp-att-table');
+    table.id = 'statsClassTable';
+    table.appendChild(el('caption', 'tp-visually-hidden',
+        tf('tp_cls_table_caption', 'Присъствия на всеки студент от {n} проведени занятия', { n: c.held })));
+    const headRow = el('tr');
+    const columns = [
+        ['tp_cls_col_student', 'Студент', 'tp-att-student'],
+        ['tp_cls_col_attended', 'Присъствия', 'tp-att-num'],
+        ['tp_cls_col_absent', 'Отсъствия', 'tp-att-num']
+    ];
+    if (showMissing) columns.push(['tp_cls_col_missing', 'Без запис', 'tp-att-num']);
+    columns.forEach(([key, fallback, className]) => {
+        const th = el('th', className, t(key, fallback));
+        th.scope = 'col';
+        headRow.appendChild(th);
+    });
+    const thead = el('thead');
+    thead.appendChild(headRow);
+    const tbody = el('tbody');
+    table.append(thead, tbody);
+    wrap.appendChild(table);
+
+    const noMatch = el('p', 'tp-empty', t('tp_stats_students_nomatch', 'Няма намерени студенти.'));
+    const status = el('p', 'tp-visually-hidden');
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+
+    const fill = () => {
+        classView.query = input.value;
+        const query = normalizeSearch(input.value);
+        const rows = sortClassRows(c.rows, select.value)
+            .filter((r) => !query || normalizeSearch(`${r.student.name} ${r.student.facultyNumber}`).includes(query));
+        tbody.replaceChildren(...rows.map((r) => attendanceRow(r, c.held, showMissing)));
+        wrap.hidden = rows.length === 0;
+        noMatch.hidden = rows.length > 0;
+        status.textContent = query ? tf('tp_stats_found', '{n} намерени', { n: rows.length }) : '';
+    };
+    input.addEventListener('input', fill);
+    select.addEventListener('change', () => {
+        writePref(CLASS_SORT_KEY, select.value);
+        fill();
+    });
+    fill();
+
+    section.append(toolbar, wrap, noMatch, status);
+    return section;
+}
+
+/** "Занятия (n)", collapsed; each lesson opens its page. */
+function classLessonsSection(c) {
+    const details = el('details', 'tp-stats-disclosure');
+    details.open = openLessons.has(c.id);
+    details.addEventListener('toggle', () => {
+        if (details.open) openLessons.add(c.id);
+        else openLessons.delete(c.id);
+    });
+    const summary = el('summary', 'tp-stats-disclosure-summary');
+    const heading = el('h3', 'tp-stats-subheading', tf('tp_cls_lessons_count', 'Занятия ({n})', { n: c.lessons.length }));
+    heading.id = 'statsClassLessonsTitle';
+    summary.append(heading, chevronIcon());
+    details.appendChild(summary);
+    if (c.lessons.length === 0) {
+        details.appendChild(el('p', 'tp-empty', t('tp_cls_no_lessons', 'Все още няма проведени занятия.')));
+    } else {
+        const ul = el('ul', 'tp-stats-courses tp-stats-lessons');
+        ul.setAttribute('aria-labelledby', 'statsClassLessonsTitle');
+        c.lessons.forEach((p) => ul.appendChild(lessonRow(p, c.id)));
+        details.appendChild(ul);
+    }
+    return details;
 }
 
 function renderClassDetail(id) {
     if (!els.detail) return;
-    // The name is known from the list right away; the numbers need the payload
-    const known = lastData?.classes?.find((c) => Number(c.id) === Number(id));
     if (!studentStats) {
         renderDetailLoading();
-        if (known) {
-            const name = el('h2', 'tp-stats-detail-name', known.name);
-            name.id = 'statsClassName';
-            name.tabIndex = -1;
-            els.detail.querySelector('.tp-back')?.after(name);
-        }
         return;
     }
     els.detail.removeAttribute('aria-busy');
@@ -1032,61 +1053,35 @@ function renderClassDetail(id) {
         els.detail.replaceChildren(fragment);
         return;
     }
+    if (classView.id !== c.id) classView = { id: c.id, query: '' };
 
     const name = el('h2', 'tp-stats-detail-name', c.name);
     name.id = 'statsClassName';
     name.tabIndex = -1;
     fragment.append(name, el('p', 'tp-stats-meta', `${countText(c.rows.length, 'tp_stats_students_one', '{n} студент', 'tp_stats_students_many', '{n} студенти')} · ${countText(c.held, 'tp_stats_lessons_one', '{n} занятие', 'tp_stats_lessons_many', '{n} занятия')}`));
 
-    const nf = new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'bg-BG', { maximumFractionDigits: 1 });
-    const tiles = el('div', 'tp-stat-tiles tp-stat-tiles--detail');
-    tiles.append(
-        statTile(t('tp_stats_average', 'Средна посещаемост'), pct(c.average),
-            c.possible > 0 ? tf('tp_cls_presences', '{a} от {p} възможни присъствия', { a: c.attended, p: c.possible }) : t('tp_stats_no_lessons', 'Няма проведени занятия')),
-        statTile(t('tp_cls_low_title', 'Под 50%'), String(c.low),
-            countText(c.rows.length, 'tp_cls_of_students_one', 'от {n} студент', 'tp_cls_of_students_many', 'от {n} студенти')),
-        statTile(t('tp_cls_per_lesson', 'Средно присъстващи'), c.perLessonAvg === null ? '—' : nf.format(c.perLessonAvg),
-            t('tp_cls_per_lesson_sub', 'на занятие')),
-        statTile(t('tp_cls_last', 'Последно занятие'),
-            c.last ? lessonDate(c.last.lesson[2], { day: 'numeric', month: 'long' }) : '—',
-            c.last ? tf('tp_cls_attended_of', '{a} от {h} присъстваха', { a: c.last.present, h: c.last.recorded }) : t('tp_cls_no_dated', 'няма занятия с дата'))
-    );
-    if (c.average !== null && c.average < LOW_ATTENDANCE_PERCENT) tiles.firstChild.classList.add('is-low');
-    if (c.low > 0) tiles.children[1].classList.add('is-low');
+    // The one percentage on the page: the discipline's attendance, same as its row
+    const tiles = el('div', 'tp-stat-tiles tp-stat-tiles--single');
+    const rateTile = statTile(t('tp_cls_rate_title', 'Посещаемост на дисциплината'), pct(c.rate),
+        c.possible > 0
+            ? tf('tp_cls_presences', '{a} от {p} възможни присъствия', { a: c.attended, p: c.possible })
+            : t('tp_stats_no_lessons', 'Няма проведени занятия'));
+    if (c.rate !== null && c.rate < LOW_ATTENDANCE_PERCENT) rateTile.classList.add('is-low');
+    tiles.appendChild(rateTile);
     fragment.appendChild(tiles);
 
-    fragment.appendChild(trendSection({ id: `class-${c.id}`, entries: c.entries }));
+    fragment.appendChild(classStudentsSection(c));
+    fragment.appendChild(classLessonsSection(c));
 
-    // Lessons, newest first
-    const lessonsHeading = el('h3', 'tp-stats-subheading', t('tp_cls_lessons', 'Занятия'));
-    lessonsHeading.id = 'statsClassLessonsTitle';
-    fragment.appendChild(lessonsHeading);
-    if (c.lessons.length === 0) {
-        fragment.appendChild(el('p', 'tp-empty', t('tp_cls_no_lessons', 'Все още няма проведени занятия.')));
-    } else {
-        const ul = el('ul', 'tp-stats-courses tp-stats-lessons');
-        ul.setAttribute('aria-labelledby', 'statsClassLessonsTitle');
-        c.lessons.forEach((p) => ul.appendChild(lessonRow(p, c.id)));
-        fragment.appendChild(ul);
+    if (c.held > 0) {
+        let footnote = tf('tp_cls_footnote',
+            'Присъствията и отсъствията са от всички {n} проведени занятия в дисциплината. Посещаемостта на дисциплината е сборът от присъствията спрямо възможните (студенти × занятия).',
+            { n: c.held });
+        if (c.rows.some((r) => r.missing > 0)) {
+            footnote += ` ${t('tp_cls_footnote_missing', '„Без запис“ са занятия без сканиране или отбелязано отсъствие на студента, например преди да бъде записан в дисциплината.')}`;
+        }
+        fragment.appendChild(el('p', 'tp-stats-footnote', footnote));
     }
-
-    // Students, lowest attendance first (each opens the student's page)
-    const studentsHeading = el('h3', 'tp-stats-subheading', t('tp_stats_students', 'Студенти'));
-    studentsHeading.id = 'statsClassStudentsTitle';
-    fragment.appendChild(studentsHeading);
-    if (c.rows.length === 0) {
-        fragment.appendChild(el('p', 'tp-empty', t('tp_cls_no_students', 'В дисциплината няма записани студенти.')));
-    } else {
-        const ul = el('ul', 'tp-stats-courses');
-        ul.setAttribute('aria-labelledby', 'statsClassStudentsTitle');
-        c.rows.slice()
-            .sort((a, b) => (a.course.rate ?? 101) - (b.course.rate ?? 101) || a.student.name.localeCompare(b.student.name, lang() === 'bg' ? 'bg' : 'en'))
-            .forEach((r) => ul.appendChild(classStudentRow(r)));
-        fragment.appendChild(ul);
-    }
-
-    fragment.appendChild(el('p', 'tp-stats-footnote', t('tp_cls_footnote',
-        'Средната посещаемост и „Под 50%“ са спрямо всички проведени занятия в дисциплината (както в списъка). При всеки студент се броят занятията, за които има запис.')));
     els.detail.replaceChildren(fragment);
 }
 
@@ -1203,6 +1198,8 @@ function renderLessonDetail(classId, lessonId) {
         return;
     }
     const { c, p } = s;
+    // Back on the discipline's page shows its lessons, with this one focused
+    openLessons.add(c.id);
 
     const name = el('h2', 'tp-stats-detail-name', lessonLabel(p.lesson));
     name.id = 'statsLessonName';
@@ -1264,7 +1261,6 @@ function syncRoute({ focus = false } = {}) {
         els.region.hidden = true;
         document.getElementById('statsLoadingStatus')?.setAttribute('hidden', '');
         renderCurrentDetail();
-        loadStudents();
         // Back from a deeper page (student -> lesson/discipline, lesson -> discipline):
         // restore the scroll position and focus the row that was opened
         const goingBack = Boolean(previous) && DETAIL_DEPTH[previous.kind] > DETAIL_DEPTH[next.kind];
@@ -1302,18 +1298,18 @@ function syncRoute({ focus = false } = {}) {
 /** Called each time the Статистика view is shown or its sub-route changes. */
 export function showStatisticsView({ focus = false } = {}) {
     bind();
-    if (!rendered) {
-        const cached = readCache(statisticsKey());
-        if (cached) render(cached.data);
+    // Cached numbers first, so the page (and Back focus) can use them at once
+    const cached = readCache(statisticsKey());
+    if (cached && usePayload(cached.data)) {
+        renderOverview();
+        renderStudentList();
     }
     if (!modeRestored) {
         modeRestored = true;
         setMode(readPref(MODE_KEY, ['classes', 'students'], 'classes'), { persist: false });
-    } else if (mode === 'students') {
-        loadStudents();
     }
     syncRoute({ focus });
-    refresh();
+    load();
 }
 
 let modeRestored = false;
@@ -1322,5 +1318,5 @@ let modeRestored = false;
 export function prefetchStatistics() {
     if (!teacherScope()) return;
     if (isFresh(readCache(statisticsKey()), MAX_AGE_MS)) return;
-    revalidate(statisticsKey(), computeStatistics).catch(() => {});
+    revalidate(statisticsKey(), fetchStatistics).catch(() => {});
 }

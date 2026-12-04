@@ -1629,6 +1629,190 @@ html[data-view="payments"] .tp-view--payments {
     }
 }
 
+/* A discipline's page: one attendance tile, then each student's attendances
+   out of the lessons held (a table), then the lessons, collapsed */
+.tp-stat-tiles--single {
+    grid-template-columns: minmax(0, 360px);
+}
+
+.tp-att {
+    margin-top: 28px;
+}
+
+.tp-att > .tp-stats-subheading {
+    margin-bottom: var(--tp-card-gap);
+}
+
+@media (min-width: 720px) {
+    .tp-att .tp-select {
+        width: 250px;
+    }
+}
+
+.tp-att-wrap {
+    border-radius: var(--tp-radius);
+    background: var(--tp-surface);
+    box-shadow: 0 1px 2px rgba(8, 15, 31, 0.03);
+    overflow: hidden;
+}
+
+.tp-att-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+}
+
+.tp-att-table th,
+.tp-att-table td {
+    padding: 12px 12px;
+    border-top: 1px solid var(--tp-border);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.tp-att-table thead th {
+    padding-top: 12px;
+    padding-bottom: 10px;
+    border-top: 0;
+    color: var(--tp-muted);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tp-att-table :is(th, td):first-child {
+    padding-left: var(--tp-card-pad-l);
+}
+
+.tp-att-table :is(th, td):last-child {
+    padding-right: var(--tp-card-pad-l);
+}
+
+.tp-att-table .tp-att-num {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.tp-att-table tbody th {
+    font-weight: 400;
+}
+
+/* the whole row opens the student's page */
+.tp-att-table tbody tr {
+    position: relative;
+    transition: background-color var(--tp-dur) var(--tp-ease);
+}
+
+.tp-att-table tbody tr:hover {
+    background: var(--tp-surface-pressed);
+}
+
+.tp-att-name {
+    color: var(--tp-text);
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.tp-att-name::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.tp-att-name:focus-visible {
+    outline: none;
+}
+
+.tp-att-table tbody tr:has(.tp-att-name:focus-visible) {
+    outline: 2px solid var(--tp-green);
+    outline-offset: -2px;
+}
+
+.tp-att-fn {
+    display: block;
+    margin-top: 2px;
+    color: var(--tp-muted);
+    font-size: 13px;
+}
+
+.tp-att-attended {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.tp-att-of,
+.tp-att-missing {
+    color: var(--tp-muted);
+}
+
+.tp-att-flag {
+    display: block;
+    margin-top: 2px;
+    color: #B45309;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.tp-att-table tr.is-low .tp-att-attended {
+    color: #B45309;
+}
+
+.tp-stats-disclosure {
+    margin-top: 28px;
+}
+
+.tp-stats-disclosure-summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    min-height: 40px;
+    padding-right: 8px;
+    border-radius: var(--tp-radius-sm);
+    list-style: none;
+    cursor: pointer;
+}
+
+.tp-stats-disclosure-summary::-webkit-details-marker {
+    display: none;
+}
+
+.tp-stats-disclosure-summary:focus-visible {
+    outline: 2px solid var(--tp-green);
+    outline-offset: 2px;
+}
+
+.tp-stats-disclosure-summary .tp-stats-chevron {
+    transition: transform var(--tp-dur) var(--tp-ease);
+}
+
+.tp-stats-disclosure[open] > .tp-stats-disclosure-summary .tp-stats-chevron {
+    transform: rotate(90deg);
+}
+
+.tp-stats-disclosure > :not(summary) {
+    margin-top: var(--tp-card-gap);
+}
+
+@media (max-width: 519.98px) {
+    .tp-att-table {
+        font-size: 14px;
+    }
+
+    .tp-att-table th,
+    .tp-att-table td {
+        padding: 10px 6px;
+    }
+
+    .tp-att-table thead th {
+        font-size: 12px;
+        white-space: normal;
+    }
+}
+
 body.tp-app :is(.tp-seg-btn, .tp-back, .tp-trend-bar):not(:disabled):hover,
 body.tp-app :is(.tp-seg-btn, .tp-back, .tp-trend-bar):not(:disabled):active {
     transform: none !important;
