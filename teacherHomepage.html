@@ -236,6 +236,25 @@
                                 <input id="createClassNameInput" type="text" required />
                             </div>
                             <div id="createClassErrorName" class="error" role="alert" aria-live="polite"></div>
+
+                            <fieldset class="class-type-field" id="createClassTypeGroup" aria-describedby="createClassErrorType">
+                                <legend data-i18n="class_type_label">Type</legend>
+                                <div class="class-type-options" role="radiogroup">
+                                    <label class="class-type-option">
+                                        <input type="radio" name="createClassType" value="lecture" required>
+                                        <span data-i18n="class_type_lecture">Lecture</span>
+                                    </label>
+                                    <label class="class-type-option">
+                                        <input type="radio" name="createClassType" value="seminar">
+                                        <span data-i18n="class_type_seminar">Seminar exercise</span>
+                                    </label>
+                                    <label class="class-type-option">
+                                        <input type="radio" name="createClassType" value="laboratory">
+                                        <span data-i18n="class_type_laboratory">Laboratory exercise</span>
+                                    </label>
+                                </div>
+                            </fieldset>
+                            <div id="createClassErrorType" class="error" role="alert" aria-live="polite"></div>
                         </section>
 
                         <section class="slide" data-index="1" aria-label="Select Students">

@@ -58,13 +58,14 @@ function handleMutationApiError(endpoint, err) {
  * @param {string} name - Class name
  * @param {Array<string>} studentIds - Array of student IDs
  * @param {string} teacherEmail - Teacher email
+ * @param {'lecture'|'seminar'|'laboratory'} classType - Required class type
  * @returns {Promise<{class_id: number}>} Created class data
  */
-export async function createClass(name, studentIds, teacherEmail) {
+export async function createClass(name, studentIds, teacherEmail, classType) {
     try {
         return await authJsonFetch(SERVER_BASE_URL + ENDPOINTS.createClass, {
             method: 'POST',
-            body: JSON.stringify({ name, students: studentIds, teacherEmail })
+            body: JSON.stringify({ name, class_type: classType, students: studentIds, teacherEmail })
         });
     } catch (err) {
         handleMutationApiError('/classes', err);

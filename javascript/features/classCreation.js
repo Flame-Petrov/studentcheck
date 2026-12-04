@@ -2,7 +2,7 @@
  * Class Creation Feature Module
  * 
  * Handles the 2-slide class creation wizard:
- * Slide 1: Class name input
+ * Slide 1: Class name input + class type (lecture / seminar / laboratory, required)
  * Slide 2: Student selection with search/filter
  */
 
@@ -61,6 +61,23 @@ function getCreateClassFinishBtn() { return document.getElementById('createClass
 function getCreateClassStudentContainer() { return document.getElementById('createClassStudentsBody'); }
 function getCreateClassCloseBtn() { return document.getElementById('createClassCloseBtn'); }
 function getCreateClassSearchInput() { return document.getElementById('createClassSearchInput'); }
+function getCreateClassErrorType() { return document.getElementById('createClassErrorType'); }
+function getCreateClassTypeInputs() { return Array.from(document.querySelectorAll('input[name="createClassType"]')); }
+
+// Same values as CLASS_TYPES on the server
+const CLASS_TYPES = ['lecture', 'seminar', 'laboratory'];
+
+/** @returns {string} The chosen class type, or '' when none is chosen yet */
+function getSelectedClassType() {
+    const checked = getCreateClassTypeInputs().find(input => input.checked);
+    return checked && CLASS_TYPES.includes(checked.value) ? checked.value : '';
+}
+
+function showClassTypeError(message) {
+    const errorEl = getCreateClassErrorType();
+    if (errorEl) errorEl.textContent = message || '';
+    document.getElementById('createClassTypeGroup')?.classList.toggle('invalid', !!message);
+}
 
 /**
  * Navigate to a specific slide in the wizard
@@ -121,16 +138,19 @@ async function handleWizardNext() {
     
     if (!nameInput || !errorEl) return;
     
+    // Name and type are both required: report both problems at once
     const name = nameInput.value.trim();
+    let nameError = '';
     if (!name) {
-        errorEl.textContent = i18nText('err_name_required', 'Name is required.');
-        // Avoid auto-focus to prevent mobile keyboard opening unexpectedly
-        return;
+        nameError = i18nText('err_name_required', 'Name is required.');
+    } else if (name.length > 50) {
+        nameError = i18nText('err_name_too_long', 'Name must be 50 characters or less.');
     }
-    if (name.length > 50) {
-        errorEl.textContent = i18nText('err_name_too_long', 'Name must be 50 characters or less.');
-        return;
-    }
+    errorEl.textContent = nameError;
+    const typeMissing = !getSelectedClassType();
+    showClassTypeError(typeMissing ? i18nText('err_class_type_required', 'Choose the class type.') : '');
+    // Avoid auto-focus to prevent mobile keyboard opening unexpectedly
+    if (nameError || typeMissing) return;
 
     const teacherEmail = getTeacherEmail();
     const nameTaken = await isClassNameTaken(name, teacherEmail);
@@ -238,6 +258,13 @@ async function submitNewClassUnguarded() {
         return;
     }
 
+    const classType = getSelectedClassType();
+    if (!classType) {
+        showClassTypeError(i18nText('err_class_type_required', 'Choose the class type.'));
+        goToSlide(0);
+        return;
+    }
+
     const teacherEmail = getTeacherEmail();
     if (lastValidatedName !== className || !lastValidatedAvailable) {
         const nameTaken = await isClassNameTaken(className, teacherEmail);
@@ -272,7 +299,7 @@ async function submitNewClassUnguarded() {
     }
 
     try {
-        const data = await createClass(className, selectedIds, teacherEmail);
+        const data = await createClass(className, selectedIds, teacherEmail, classType);
         let newClassId = data?.class_id || data?.id || data?.classId;
         if (!newClassId) {
             // Fallback: fetch classes and resolve the ID by name
@@ -677,6 +704,9 @@ export function openClassCreationWizard() {
         backBtn?.addEventListener('click', () => goToSlide(0));
         nextBtn?.addEventListener('click', handleWizardNext);
         finishBtn?.addEventListener('click', submitNewClass);
+        getCreateClassTypeInputs().forEach(input => {
+            input.addEventListener('change', () => showClassTypeError(''));
+        });
 
         overlay.addEventListener('click', (e) => {
             if (e.target === overlay) closeClassCreationWizard();
@@ -720,6 +750,8 @@ export function closeClassCreationWizard() {
     if (nameInput) nameInput.value = '';
     const errorEl = getCreateClassErrorName();
     if (errorEl) errorEl.textContent = '';
+    getCreateClassTypeInputs().forEach(input => { input.checked = false; });
+    showClassTypeError('');
     resetCreateClassFilters();
 }
 
