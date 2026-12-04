@@ -675,16 +675,24 @@ input.invalid, select.invalid { border-color: #dc2626 !important; background-col
   }
 }
 
-/* Mobile viewport lock to prevent phantom vertical scrollbars */
+/* Mobile viewport lock to prevent phantom vertical scrollbars.
+   Not for the teacher page (body.tp-app): its views are taller than a phone
+   screen and scroll the document (see teacherShell.css); the lock clipped
+   them so Статистика and its detail pages could not be scrolled. */
 @media (max-width: 480px) {
-  html, body {
+  /* (separate rules: a browser without :has() drops only the html one) */
+  html:not(:has(> body.tp-app)) {
+    height: 100vh !important;
+    height: 100svh !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+  body:not(.tp-app) {
     /* Prefer dynamic viewport units to avoid toolbar resize causing extra height */
     height: 100vh !important;   /* fallback */
     height: 100svh !important;  /* iOS small viewport */
     height: 100dvh !important;  /* modern dynamic viewport */
     min-height: 100dvh !important;
-  }
-  body {
     overflow-y: hidden !important; /* page itself won't scroll; inner sections handle their own */
     overscroll-behavior-y: none;   /* prevent rubber-band pull creating scrollbars */
   }

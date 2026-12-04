@@ -698,6 +698,15 @@ body.delete-popup-active #addClassBtn {
     text-align: center;
 }
 
+/* Narrow phones (320px): "Дисциплини" would otherwise break mid-word */
+@media (max-width: 359.98px) {
+    .tp-nav-item {
+        padding-right: 2px;
+        padding-left: 2px;
+        font-size: 11px;
+    }
+}
+
 .tp-nav-item:hover {
     color: var(--tp-text);
 }
@@ -1092,10 +1101,10 @@ html[data-view="payments"] .tp-view--payments {
 /* Phones/tablets (bottom navigation): the overview is one viewport tall.
    Title, totals and the "По дисциплини | По студенти" switch (plus search on
    the students list) stay put; only the list scrolls, ending just above the
-   bottom navigation. On very short screens (landscape phones) the frame keeps
-   a minimum height and the page scrolls a little instead, so the list never
-   slides under the navigation. A student's own page scrolls normally. */
-@media (max-width: 1023.98px) {
+   bottom navigation. Short screens (small or landscape phones) have no room
+   for a useful list window under the fixed header, so there the whole page
+   scrolls normally, like the detail pages do. */
+@media (max-width: 1023.98px) and (min-height: 700px) {
     html[data-view="statistics"]:not([data-stats-detail]) .tp-shell {
         height: max(100vh, 700px);
         height: max(100dvh, 700px);
@@ -1122,7 +1131,9 @@ html[data-view="payments"] .tp-view--payments {
         flex: 0 1 auto;
         min-height: 140px;
         overflow-y: auto;
-        overscroll-behavior: contain;
+        /* no overscroll containment: at the list's end a swipe moves on to
+           the page (when the browser toolbar makes it a little taller than
+           the frame) instead of leaving the last rows under the navigation */
         /* room for the cards' shadow, which the scroll box would clip */
         padding-bottom: 2px;
     }
