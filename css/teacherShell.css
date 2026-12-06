@@ -1826,6 +1826,45 @@ html[data-view="payments"] .tp-view--payments {
     background: var(--tp-surface-pressed);
 }
 
+/* Waterfall: rows cascade in as they are scrolled to (javascript/ui/rowReveal.js) */
+.tp-reveal-wait {
+    opacity: 0;
+    transform: translateY(12px);
+}
+
+.tp-reveal-in {
+    animation: tp-reveal-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--tp-reveal-delay, 0ms) both;
+}
+
+@keyframes tp-reveal-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tp-reveal-wait {
+        opacity: 1;
+        transform: none;
+    }
+
+    .tp-reveal-in {
+        animation: none;
+    }
+}
+
+@media print {
+    .tp-reveal-wait {
+        opacity: 1;
+        transform: none;
+    }
+}
+
 .tp-att-name {
     color: var(--tp-text);
     font-weight: 600;

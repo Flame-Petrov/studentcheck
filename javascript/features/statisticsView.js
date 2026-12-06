@@ -19,6 +19,7 @@
  * attendance % (same number as the row) and a table of its students with how
  * many lessons each attended out of those held, absences and lessons without
  * a record; searchable, sortable, each student linking to the student's page.
+ * Its rows cascade in as they are scrolled into view (ui/rowReveal.js).
  * Its lessons are listed below, collapsed.
  *
  * Each lesson there opens the lesson's page (#statistics/class/<id>/lesson/<id>):
@@ -35,6 +36,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
 import { authHeaders } from '../api/authFetch.js';
 import { cacheKey, teacherScope, readCache, isFresh, revalidate } from '../data/cache.js';
 import { showLoadError, showStaleNote, hideStaleNote, endBusy, showSkeletonRows } from '../ui/skeleton.js';
+import { createRowReveal } from '../ui/rowReveal.js';
 import {
     computeStudentStats, computeClassStats, trend, trendDirection,
     LOW_ATTENDANCE_PERCENT, LATE_GRACE_MINUTES, EARLY_GRACE_MINUTES
@@ -870,8 +872,11 @@ function lessonRow(p, classId) {
     return li;
 }
 
-// Search text of the discipline page being shown (kept across re-renders)
-let classView = { id: null, query: '' };
+// Search text of the discipline page being shown and the students whose row
+// has already cascaded in (both kept across re-renders)
+let classView = { id: null, query: '', revealed: new Set() };
+// Waterfall of the table's rows on the discipline page being shown
+let classReveal = null;
 // Disciplines whose "Занятия" list is expanded
 const openLessons = new Set();
 
@@ -993,12 +998,20 @@ function classStudentsSection(c) {
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
 
+    classReveal?.reset();
+    const reveal = createRowReveal(classView.revealed);
+    classReveal = reveal;
     const fill = () => {
         classView.query = input.value;
         const query = normalizeSearch(input.value);
         const rows = sortClassRows(c.rows, select.value)
             .filter((r) => !query || normalizeSearch(`${r.student.name} ${r.student.facultyNumber}`).includes(query));
-        tbody.replaceChildren(...rows.map((r) => attendanceRow(r, c.held, showMissing)));
+        reveal.reset();
+        tbody.replaceChildren(...rows.map((r) => {
+            const tr = attendanceRow(r, c.held, showMissing);
+            reveal.add(tr, r.student.id);
+            return tr;
+        }));
         wrap.hidden = rows.length === 0;
         noMatch.hidden = rows.length > 0;
         status.textContent = query ? tf('tp_stats_found', '{n} намерени', { n: rows.length }) : '';
@@ -1006,6 +1019,8 @@ function classStudentsSection(c) {
     input.addEventListener('input', fill);
     select.addEventListener('change', () => {
         writePref(CLASS_SORT_KEY, select.value);
+        // A new order cascades in again
+        classView.revealed.clear();
         fill();
     });
     fill();
@@ -1053,7 +1068,7 @@ function renderClassDetail(id) {
         els.detail.replaceChildren(fragment);
         return;
     }
-    if (classView.id !== c.id) classView = { id: c.id, query: '' };
+    if (classView.id !== c.id) classView = { id: c.id, query: '', revealed: new Set() };
 
     const name = el('h2', 'tp-stats-detail-name', c.name);
     name.id = 'statsClassName';
@@ -1260,10 +1275,14 @@ function syncRoute({ focus = false } = {}) {
         els.detail.hidden = false;
         els.region.hidden = true;
         document.getElementById('statsLoadingStatus')?.setAttribute('hidden', '');
-        renderCurrentDetail();
         // Back from a deeper page (student -> lesson/discipline, lesson -> discipline):
         // restore the scroll position and focus the row that was opened
         const goingBack = Boolean(previous) && DETAIL_DEPTH[previous.kind] > DETAIL_DEPTH[next.kind];
+        // A discipline opened anew cascades its rows in again; on the way back they stay
+        if (next.kind === 'class' && !goingBack && detailKey(previous) !== detailKey(next)) {
+            classView.revealed.clear();
+        }
+        renderCurrentDetail();
         if (detailKey(previous) !== detailKey(next)) {
             window.scrollTo(0, goingBack ? (detailScroll.get(detailKey(next)) || 0) : 0);
         }
@@ -1277,6 +1296,8 @@ function syncRoute({ focus = false } = {}) {
         return;
     }
     document.documentElement.removeAttribute('data-stats-detail');
+    classReveal?.reset();
+    classReveal = null;
     els.detail.hidden = true;
     els.detail.replaceChildren();
     els.region.hidden = false;
