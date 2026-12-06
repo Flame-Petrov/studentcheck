@@ -108,8 +108,8 @@ body.tp-app {
 
 /* shared.css scales every hovered button; the shell's controls keep their
    resting geometry and use colour for hover/press instead. */
-body.tp-app :is(.tp-card, .tp-btn-primary, .tp-btn-secondary, .tp-nav-item, .tp-lang-btn, .tp-lang-option, .tp-logo):not(:disabled):hover,
-body.tp-app :is(.tp-card, .tp-btn-primary, .tp-btn-secondary, .tp-nav-item, .tp-lang-btn, .tp-lang-option, .tp-logo):not(:disabled):active {
+body.tp-app :is(.tp-card, .tp-btn-primary, .tp-btn-secondary, .tp-nav-item, .tp-logout, .tp-lang-btn, .tp-lang-option, .tp-logo):not(:disabled):hover,
+body.tp-app :is(.tp-card, .tp-btn-primary, .tp-btn-secondary, .tp-nav-item, .tp-logout, .tp-lang-btn, .tp-lang-option, .tp-logo):not(:disabled):active {
     transform: none !important;
 }
 
@@ -168,7 +168,7 @@ body.tp-app :is(.tp-card, .tp-btn-primary, .tp-btn-secondary, .tp-nav-item, .tp-
     top: 12px;
 }
 
-.tp-app :is(.tp-nav-item, .tp-lang-btn, .tp-lang-option, .tp-logo, .tp-btn-primary, .tp-btn-secondary, .tp-card, .tp-skip-link):focus-visible {
+.tp-app :is(.tp-nav-item, .tp-logout, .tp-lang-btn, .tp-lang-option, .tp-logo, .tp-btn-primary, .tp-btn-secondary, .tp-card, .tp-skip-link):focus-visible {
     outline: 2px solid var(--tp-green);
     outline-offset: 2px;
 }
@@ -177,10 +177,10 @@ body.tp-app :is(.tp-card, .tp-btn-primary, .tp-btn-secondary, .tp-nav-item, .tp-
 
 .tp-shell {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-        "brand lang"
-        "main  main";
+        "brand lang logout"
+        "main  main main";
     grid-template-rows: auto 1fr;
     align-items: center;
     align-content: start;
@@ -716,6 +716,64 @@ body.delete-popup-active #addClassBtn {
     font-weight: 600;
 }
 
+/* ---------- Log out ("Изход") ----------
+   Phone/tablet: an icon-only button in the top row, right of the language
+   selector (kept out of the bottom bar, where it would be one stray tap from
+   the main tabs). Desktop: a full-width row at the bottom of the sidebar. */
+
+.tp-logout {
+    grid-area: logout;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tp-lang-h);
+    height: var(--tp-lang-h);
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--tp-border);
+    border-radius: var(--tp-radius-sm);
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--tp-muted);
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--tp-dur) var(--tp-ease), background-color var(--tp-dur) var(--tp-ease), border-color var(--tp-dur) var(--tp-ease);
+}
+
+/* 44px minimum hit area without changing the visual size */
+.tp-logout::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+}
+
+.tp-logout-icon {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.8;
+}
+
+.tp-logout-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.tp-logout:hover {
+    border-color: #F3C5C7;
+    background: #FDF0F0;
+    color: var(--tp-danger);
+}
+
+.tp-logout:active {
+    background: #FBE3E4;
+}
+
 /* ---------- Tablet ---------- */
 
 @media (min-width: 720px) {
@@ -862,6 +920,48 @@ body.delete-popup-active #addClassBtn {
         background: var(--tp-green-tint);
         color: var(--tp-green);
         font-weight: 600;
+    }
+
+    /* pinned to the bottom of the sidebar, shaped like a nav item */
+    .tp-logout {
+        flex: none;
+        justify-content: flex-start;
+        gap: 12px;
+        width: 100%;
+        height: auto;
+        min-height: 44px;
+        margin-top: auto;
+        padding: 0 12px 0 14px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.2;
+        text-align: left;
+    }
+
+    .tp-logout::before {
+        content: none;
+    }
+
+    .tp-logout-icon {
+        width: var(--tp-nav-icon);
+        height: var(--tp-nav-icon);
+        stroke-width: 1.7;
+    }
+
+    .tp-logout-label {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+    }
+
+    .tp-logout:hover {
+        background: #FDF0F0;
     }
 
     .tp-content {
@@ -1240,11 +1340,17 @@ html[data-view="payments"] .tp-view--payments {
     color: inherit;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color var(--tp-dur) var(--tp-ease);
+    transition: transform 220ms var(--tp-ease), box-shadow 220ms var(--tp-ease);
 }
 
-.tp-stats-row--link:hover {
-    background: var(--tp-surface-pressed);
+/* hover: the card grows a little (smoothly in and out) instead of darkening.
+   Mouse only: on touch a tap would leave the row stuck enlarged, and the
+   phone/tablet list is a scroll box that would clip the grown edges. */
+@media (hover: hover) and (pointer: fine) {
+    .tp-stats-row--link:hover {
+        transform: scale(1.015);
+        box-shadow: 0 4px 14px rgba(8, 15, 31, 0.08);
+    }
 }
 
 .tp-stats-row--link:focus-visible {

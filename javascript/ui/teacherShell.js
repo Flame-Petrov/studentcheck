@@ -43,6 +43,12 @@ export function initTeacherShell({ onNavigate, onIntent } = {}) {
         }
     });
 
+    // "Изход": same as the shared menu's log out (wipe tokens + caches, go to sign-in)
+    document.getElementById('tpLogoutBtn')?.addEventListener('click', () => {
+        if (typeof window.clearSessionData === 'function') window.clearSessionData();
+        window.location.replace('index.html');
+    });
+
     function setActive(view) {
         links.forEach((link) => {
             if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
