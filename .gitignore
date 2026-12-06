@@ -1,1 +1,20 @@
-.md/BACKEND_FIX_FACULTY_NUMBER.md
+# Dependencies
+node_modules/
+
+# Test and coverage output
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Local debugging screenshots
+debug-screenshots/
+
+# Environment files and logs
+.env*
+!.env.example
+*.log
+
+# Local note, not part of the repository
+docs/archive/BACKEND_FIX_FACULTY_NUMBER.md
+tests/visual/__snapshots__/

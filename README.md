@@ -111,7 +111,7 @@ There is no build step: serve the folder with any static file server and open
 `index.html`, for example:
 
 ```sh
-python -m http.server 8000
+npm start            # or: python -m http.server 8000
 ```
 
 The pages call the API at the address set in `javascript/config/api.js`.
