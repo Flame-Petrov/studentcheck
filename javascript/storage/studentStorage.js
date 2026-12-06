@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Student Storage Module
  * 
@@ -5,11 +6,27 @@
  * Manages per-class student lists stored in localStorage.
  */
 
+import { localGet, localSet, localRemove, localGetJson, localSetJson } from './local.js';
+
+/** @typedef {import('../types.js').Student} Student */
+/**
+ * Optional app-level decryption hook (window.StudentCrypto)
+ * @typedef {{ decryptFacultyNumber: (raw: string) => unknown }} StudentCryptoHook
+ */
+
+/**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
 function looksLikeFacultyNumber(value) {
     const normalized = String(value || '').trim();
     return /^[A-Za-z0-9]{9}$/.test(normalized);
 }
 
+/**
+ * @param {unknown} input
+ * @returns {string} the decoded text, or '' when it is not base64
+ */
 function decodeBase64Utf8(input) {
     try {
         const normalized = String(input || '').trim().replace(/-/g, '+').replace(/_/g, '/');
@@ -22,6 +39,10 @@ function decodeBase64Utf8(input) {
     }
 }
 
+/**
+ * @param {unknown} rawValue
+ * @returns {string} a faculty number, or ''
+ */
 function decodeFacultyCandidate(rawValue) {
     const raw = String(rawValue || '').trim();
     if (!raw) return '';
@@ -37,8 +58,8 @@ function decodeFacultyCandidate(rawValue) {
 
     // Optional object hook.
     try {
-        if (window.StudentCrypto && typeof window.StudentCrypto.decryptFacultyNumber === 'function') {
-            const decrypted = String(window.StudentCrypto.decryptFacultyNumber(raw) || '').trim();
+        if (window.StudentCrypto && typeof /** @type {StudentCryptoHook} */ (window.StudentCrypto).decryptFacultyNumber === 'function') {
+            const decrypted = String(/** @type {StudentCryptoHook} */ (window.StudentCrypto).decryptFacultyNumber(raw) || '').trim();
             if (looksLikeFacultyNumber(decrypted)) return decrypted;
         }
     } catch (_) {}
@@ -54,6 +75,10 @@ function decodeFacultyCandidate(rawValue) {
     return '';
 }
 
+/**
+ * @param {Record<string, any>} student raw student record (API or storage, any shape)
+ * @returns {unknown[]}
+ */
 function studentFacultyCandidates(student) {
     return [
         student?.faculty_number,
@@ -67,6 +92,12 @@ function studentFacultyCandidates(student) {
     ];
 }
 
+/**
+ * The student's faculty number from whichever field holds it (decrypting /
+ * decoding it when needed), else the student id, else ''.
+ * @param {Record<string, any> | null | undefined} student raw student record (any shape)
+ * @returns {string}
+ */
 export function resolveStudentFacultyNumber(student) {
     if (!student || typeof student !== 'object') return '';
     const candidates = studentFacultyCandidates(student);
@@ -85,6 +116,10 @@ export function resolveStudentFacultyNumber(student) {
     return fallbackId || '';
 }
 
+/**
+ * @param {any} student raw student record; anything that is not an object is returned as is
+ * @returns {any} the record with faculty_number resolved
+ */
 function normalizeStudentRecord(student) {
     if (!student || typeof student !== 'object') return student;
     const facultyNumber = resolveStudentFacultyNumber(student);
@@ -95,6 +130,10 @@ function normalizeStudentRecord(student) {
     };
 }
 
+/**
+ * @param {unknown} students
+ * @returns {Student[]}
+ */
 function normalizeStudents(students) {
     if (!Array.isArray(students)) return [];
     return students.map(normalizeStudentRecord);
@@ -103,51 +142,59 @@ function normalizeStudents(students) {
 /**
  * Save class students to localStorage
  * @param {string} className - Class name
- * @param {Array<Object>} students - Array of student objects
+ * @param {Array<Partial<Student>>} students - Array of student objects
  */
 export function saveClassStudents(className, students) {
-    try {
-        const key = `${className}:students`;
-        const normalizedStudents = normalizeStudents(students);
-        localStorage.setItem(key, JSON.stringify(normalizedStudents));
-    } catch (e) {
-        console.error(`Error saving class students for "${className}":`, e);
-    }
+    localSetJson(rosterResource(className), normalizeStudents(students));
+}
+
+/**
+ * Device-storage resource of a class roster (and the key older builds used)
+ * @param {string} className
+ */
+function rosterResource(className) {
+    return `class-roster|${className}`;
+}
+/** @param {string} className */
+function legacyRosterKey(className) {
+    return `${className}:students`;
+}
+
+/**
+ * Move a cached roster to a class's new name (after a rename).
+ * @param {string} from
+ * @param {string} to
+ */
+export function moveClassStudents(from, to) {
+    const value = localGet(rosterResource(from), legacyRosterKey(from));
+    localRemove(rosterResource(from), legacyRosterKey(from));
+    if (value !== null) localSet(rosterResource(to), value);
+    else localRemove(rosterResource(to), legacyRosterKey(to));
+}
+
+/** @param {string} className */
+export function removeClassStudents(className) {
+    localRemove(rosterResource(className), legacyRosterKey(className));
 }
 
 /**
  * Load class students from localStorage
  * @param {string} className - Class name
- * @returns {Array<Object>|null} Array of student objects or null if not found/error
+ * @returns {Student[]|null} Array of student objects or null if not found/error
  */
 export function loadClassStudentsFromStorage(className) {
-    try {
-        const key = `${className}:students`;
-        const stored = localStorage.getItem(key);
-        if (!stored) return null;
-        const parsed = JSON.parse(stored);
-        if (!Array.isArray(parsed)) return null;
-
-        const normalizedStudents = normalizeStudents(parsed);
-        try {
-            const before = JSON.stringify(parsed);
-            const after = JSON.stringify(normalizedStudents);
-            if (before !== after) {
-                localStorage.setItem(key, after);
-            }
-        } catch (_) {}
-
-        return normalizedStudents;
-    } catch (e) {
-        console.error(`Error loading class students from storage for "${className}":`, e);
-        return null;
-    }
+    const parsed = localGetJson(rosterResource(className), legacyRosterKey(className));
+    if (!Array.isArray(parsed)) return null;
+    const normalizedStudents = normalizeStudents(parsed);
+    const after = JSON.stringify(normalizedStudents);
+    if (JSON.stringify(parsed) !== after) localSet(rosterResource(className), after);
+    return normalizedStudents;
 }
 
 /**
  * Add new students to storage (replaces existing list)
  * @param {string} className - Class name
- * @param {Array<Object>} students - Array of student objects
+ * @param {Array<Partial<Student>>} students - Array of student objects
  */
 export function addNewStudentsToStorage(className, students) {
     saveClassStudents(className, students);
@@ -155,9 +202,9 @@ export function addNewStudentsToStorage(className, students) {
 
 /**
  * Get student info by faculty number from a list
- * @param {string} facultyNumber - Faculty number
- * @param {Array<Object>} studentsList - Array of student objects
- * @returns {Object|null} Student object or null if not found
+ * @param {string | number} facultyNumber - Faculty number
+ * @param {Student[]} studentsList - Array of student objects
+ * @returns {Student|null} Student object or null if not found
  */
 export function getStudentInfoForFacultyNumber(facultyNumber, studentsList) {
     if (!Array.isArray(studentsList)) return null;

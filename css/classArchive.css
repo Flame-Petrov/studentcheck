@@ -209,7 +209,6 @@ body.tp-app :is(.arc-btn, .tp-archive-link):not(:disabled):active {
 
 #restoreNameOverlay.overlay {
     z-index: 1002;
-    visibility: hidden;
     padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
     background: rgba(30, 41, 56, 0.5);
     box-sizing: border-box;

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Teacher's class list: cache key + updates after successful mutations.
  *
@@ -6,11 +7,18 @@
  * and any response already in flight cannot bring the old list back.
  */
 
-import { cacheKey, teacherScope, readCache, writeCache, updateCache, invalidateCache } from './cache.js';
+import { cacheKey, teacherScope, readCache, writeCache, updateCache } from '../storage/cache.js';
 import { getStoredClassesMap } from '../storage/classStorage.js';
+import { invalidateStatistics } from '../storage/invalidation.js';
+
+export { invalidateStatistics };
+
+/** @typedef {import('../types.js').ClassItem} ClassItem */
+/** @typedef {import('../types.js').ClassType} ClassType */
 
 export const CLASSES_MAX_AGE_MS = 30 * 1000;
 
+/** @returns {string} */
 export function classesKey() {
     return cacheKey(teacherScope(), 'classes');
 }
@@ -19,6 +27,8 @@ export function classesKey() {
  * [{ id: '12', name: '…', class_type?: 'lecture' | 'seminar' | 'laboratory' | null }]
  * from any server shape. class_type is kept only when the server sent it
  * (null = the class has no type yet); missing means "not known here".
+ * @param {unknown} list classes in any server shape
+ * @returns {ClassItem[]}
  */
 export function normalizeClasses(list) {
     return (Array.isArray(list) ? list : [])
@@ -26,12 +36,21 @@ export function normalizeClasses(list) {
         .map((c) => withClassType({ id: String(c.id), name: String(c.name || '') }, c));
 }
 
+/**
+ * @param {ClassItem} entry
+ * @param {{ class_type?: ClassType | null } | null | undefined} source
+ * @returns {ClassItem}
+ */
 function withClassType(entry, source) {
     if (source && source.class_type !== undefined) entry.class_type = source.class_type || null;
     return entry;
 }
 
-/** The cached type of a class: a type, null (none set) or undefined (not known). */
+/**
+ * The cached type of a class: a type, null (none set) or undefined (not known).
+ * @param {string | number | null | undefined} id
+ * @returns {ClassType | null | undefined}
+ */
 export function getCachedClassType(id) {
     if (id === undefined || id === null) return undefined;
     const entry = (readCachedClasses()?.data || []).find((c) => String(c.id) === String(id));
@@ -42,6 +61,7 @@ export function getCachedClassType(id) {
  * Cached list for this teacher: the session cache, else the id→name map kept
  * in localStorage from the last visit — but only when it belongs to the same
  * account (sc.lastAccount is written at login).
+ * @returns {import('../types.js').CacheEntry<ClassItem[]> | null}
  */
 export function readCachedClasses() {
     const hit = readCache(classesKey());
@@ -57,16 +77,15 @@ export function readCachedClasses() {
     }
 }
 
-/** Statistics depend on classes, rosters and attendance: drop them after a change. */
-export function invalidateStatistics() {
-    invalidateCache(cacheKey(teacherScope(), 'statistics-students'));
-}
-
+/**
+ * Statistics depend on classes, rosters and attendance: drop them after a change.
+ * @param {{ id?: string | number | null, name?: string | null, class_type?: ClassType | null }} cls
+ */
 export function upsertCachedClass({ id, name, class_type }) {
     invalidateStatistics();
     if (id === undefined || id === null) return;
     const entry = withClassType({ id: String(id), name: String(name || '') }, { class_type });
-    const updated = updateCache(classesKey(), (list) => {
+    const updated = updateCache(classesKey(), /** @param {ClassItem[]} list */ (list) => {
         const next = list.filter((c) => c.id !== entry.id);
         next.push(entry);
         return next;
@@ -74,17 +93,26 @@ export function upsertCachedClass({ id, name, class_type }) {
     if (!updated) writeCache(classesKey(), [entry]);
 }
 
+/**
+ * @param {string} oldName
+ * @param {string} newName
+ */
 export function renameCachedClass(oldName, newName) {
     invalidateStatistics();
-    updateCache(classesKey(), (list) => list.map((c) => (c.name === oldName ? { ...c, name: newName } : c)));
+    updateCache(classesKey(), /** @param {ClassItem[]} list */ (list) => list.map((c) => (c.name === oldName ? { ...c, name: newName } : c)));
 }
 
+/**
+ * @param {string | number} id
+ * @param {ClassType | null | undefined} classType
+ */
 export function setCachedClassType(id, classType) {
     invalidateStatistics();
-    updateCache(classesKey(), (list) => list.map((c) => (c.id === String(id) ? { ...c, class_type: classType || null } : c)));
+    updateCache(classesKey(), /** @param {ClassItem[]} list */ (list) => list.map((c) => (c.id === String(id) ? { ...c, class_type: classType || null } : c)));
 }
 
+/** @param {string} name */
 export function removeCachedClass(name) {
     invalidateStatistics();
-    updateCache(classesKey(), (list) => list.filter((c) => c.name !== name));
+    updateCache(classesKey(), /** @param {ClassItem[]} list */ (list) => list.filter((c) => c.name !== name));
 }

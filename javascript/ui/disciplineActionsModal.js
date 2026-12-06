@@ -10,15 +10,16 @@
  *   });
  *   modal.open({ id, name }, { opener });   modal.close();   modal.isOpen();
  *
- * Accessibility: role="dialog" + aria-modal + aria-labelledby, focus moved in on
- * open and trapped (Tab wraps), the rest of <body> is made `inert`, Escape /
- * close button / backdrop click dismiss and return focus to the opener.
+ * Accessibility: a native <dialog> opened with showModal() (the browser makes
+ * the rest of the page inert), labelled by its title; focus moves in on open and
+ * Tab wraps; Escape / close button / backdrop click dismiss and return focus to
+ * the opener.
  *
  * Compatibility: keeps the ids other modules already use (#readyClassPopupOverlay,
  * #readyClassTitle, #manageStudentsBtn, #startScannerBtn,
  * #downloadAttendanceTableBtn, #classOptionsBtn, #closeReadyPopupBtn). Other
- * modules hide it via ui/overlays.hideOverlay(); a MutationObserver notices that
- * and releases the inert background + state without stealing focus.
+ * modules close it via ui/overlays.hideOverlay(); its `close` event resets the
+ * state here without stealing focus.
  */
 
 import { showOverlay, hideOverlay } from './overlays.js';
@@ -67,7 +68,6 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
     document.body.appendChild(root);
     root.classList.add('tp-modal-overlay');
     root.classList.remove('overlay');
-    root.style.visibility = 'hidden';
     root.innerHTML = `
         <div class="tp-modal" role="dialog" aria-modal="true" aria-labelledby="readyClassTitle" tabindex="-1">
             <!-- Outside the scroll area: always reachable, even with a long title on a short screen -->
@@ -93,19 +93,8 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
 
     const state = { open: false, discipline: null, opener: null, internalHide: false, hideTimer: null };
     const pending = new Set();
-    let inerted = [];
 
     // ----- helpers -----
-
-    function setBackgroundInert(on) {
-        if (on) {
-            inerted = Array.from(document.body.children).filter((node) => node !== root && node.tagName !== 'SCRIPT' && !node.inert);
-            inerted.forEach((node) => { node.inert = true; });
-        } else {
-            inerted.forEach((node) => { node.inert = false; });
-            inerted = [];
-        }
-    }
 
     function focusables() {
         return Array.from(panel.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
@@ -157,8 +146,7 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
 
         if (!state.open) {
             state.open = true;
-            setBackgroundInert(true);
-            showOverlay(root);                       // visibility + body scroll lock
+            showOverlay(root);                       // showModal() (page behind is inert) + body scroll lock
             requestAnimationFrame(() => {
                 root.classList.add('is-open');
                 // Focus the dialog itself: announced by its heading, no stray focus
@@ -177,7 +165,6 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
         if (!state.open) return;
         state.open = false;
         root.classList.remove('is-open');
-        setBackgroundInert(false);
         document.body.style.overflow = '';
 
         const finish = () => {
@@ -192,15 +179,14 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
         if (restoreFocus && opener && opener.isConnected) opener.focus({ preventScroll: true });
     }
 
-    // Another module hid the overlay directly (scanner, manage students, delete…)
-    new MutationObserver(() => {
+    // Another module closed the dialog directly (scanner, manage students, delete…)
+    root.addEventListener('close', () => {
         if (state.internalHide) return;
-        if (state.open && root.style.visibility === 'hidden') {
+        if (state.open) {
             state.open = false;
             root.classList.remove('is-open');
-            setBackgroundInert(false);
         }
-    }).observe(root, { attributes: true, attributeFilter: ['style'] });
+    });
 
     // ----- actions -----
 

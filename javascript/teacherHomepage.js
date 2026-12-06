@@ -11,14 +11,15 @@
 
 // ===== IMPORTS =====
 import { initTeacherShell } from './ui/teacherShell.js';
+import { initSupportChat } from './features/chatSupport.js';
 import { initClassesView, loadClasses as loadClassList } from './features/classesView.js';
 import { syncClassesRoute, isArchiveRoute } from './features/classArchive.js';
 import { showBillingView, prefetchBilling, onBillingPageRestored } from './features/billingView.js';
 import { showStatisticsView, prefetchStatistics } from './features/statisticsView.js';
 import { showSupportChat } from './features/chatSupport.js';
 import { ensureRoster, hasStoredRoster, prefetchRoster } from './data/rosterStore.js';
-import { canPrefetch, whenIdle, prefetchUrl } from './data/prefetch.js';
-import { clearAllCaches } from './data/cache.js';
+import { canPrefetch, whenIdle, prefetchUrl } from './utils/prefetch.js';
+import { clearAllCaches } from './storage/cache.js';
 import { initClassSearch } from './features/classSearch.js';
 import { getTeacherEmail } from './config/api.js';
 import { VENDOR } from './config/vendor.js';
@@ -47,7 +48,7 @@ import {
 } from './features/attendance.js';
 import { renderAttendanceForClass } from './ui/attendanceUI.js';
 import { handleDownloadAttendanceTable } from './features/export.js';
-import { showOverlay, hideOverlay, getOverlay } from './ui/overlays.js';
+import { showOverlay, hideOverlay, getOverlay, isOverlayVisible } from './ui/overlays.js';
 import { createDisciplineActionsModal } from './ui/disciplineActionsModal.js';
 import { getRawClassNameFromButton } from './utils/helpers.js';
 
@@ -108,6 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (view === 'statistics') prefetchStatistics();
         }
     });
+    initSupportChat();
 
     function setDocumentTitle(view) {
         const v = VIEWS[view];
@@ -118,9 +120,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (view !== 'classes') return;
         // A route change must not leave dialogs of the old view on top
         if (typeof closeReadyClassPopup === 'function') closeReadyClassPopup();
-        if (getOverlay('classOptionsOverlay')?.style.visibility === 'visible') closeClassOptionsOverlay({ restoreFocus: false });
+        if (isOverlayVisible('classOptionsOverlay')) closeClassOptionsOverlay({ restoreFocus: false });
         const scanner = getOverlay('scannerOverlay');
-        if (scanner && scanner.style.visibility === 'visible') {
+        if (isOverlayVisible(scanner)) {
             // Keep the scan as a draft and release the camera
             const current = getCurrentClass();
             saveScannerDraftForClass(current.name);
@@ -664,7 +666,4 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // ===== HELPER FUNCTIONS =====
-    function isOverlayVisible(overlay) {
-        return overlay && overlay.style.visibility === 'visible';
-    }
 });

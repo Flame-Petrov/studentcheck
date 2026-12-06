@@ -24,7 +24,7 @@ import {
     saveScannerDraftForClass,
     restoreScannerDraftForClass
 } from './attendance.js';
-import { showOverlay, hideOverlay, getOverlay, openConfirmOverlay } from '../ui/overlays.js';
+import { showOverlay, hideOverlay, getOverlay, openConfirmOverlay, isOverlayVisible } from '../ui/overlays.js';
 import { loadVendor } from '../utils/loadVendor.js';
 
 let scannerLifecycleCleanup = null;
@@ -150,7 +150,7 @@ function studentLine({ name, facultyNumber }) {
 
 function renderScanFeedback(detail) {
     const overlay = getOverlay('scannerOverlay');
-    if (!overlay || overlay.style.visibility !== 'visible') return;
+    if (!isOverlayVisible(overlay)) return;
     const joining = detail.mode !== 'leaving';
     switch (detail.kind) {
         case 'accepted': {
@@ -565,7 +565,7 @@ export function openScannerOverlay(className) {
     
     if (scannerOverlay.dataset.escapeBound !== 'true') {
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && scannerOverlay.style.visibility === 'visible') {
+            if (e.key === 'Escape' && isOverlayVisible(scannerOverlay)) {
                 e.stopPropagation();
                 e.preventDefault();
             }

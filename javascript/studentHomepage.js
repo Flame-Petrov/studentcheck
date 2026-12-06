@@ -1,10 +1,11 @@
 import { apiFetch } from './api/http.js';
 import { getStudentToken, clearStudentToken } from './auth/authStore.js';
 import { el, progressBar, stateBox, retryButton, signInLink } from './ui/index.js';
-import { cacheKey, readCache, isFresh, revalidate, clearAllCaches } from './data/cache.js';
-import { canPrefetch, whenIdle, prefetchOnIntent } from './data/prefetch.js';
+import { cacheKey, readCache, isFresh, revalidate, clearAllCaches } from './storage/cache.js';
+import { canPrefetch, whenIdle, prefetchOnIntent } from './utils/prefetch.js';
 import { showStaleNote, hideStaleNote } from './ui/skeleton.js';
 import { loadVendor } from './utils/loadVendor.js';
+import { collator, dateFormatter } from './utils/format.js';
 
 // Freshness of cached data shown instantly and refreshed in the background
 const COURSES_MAX_AGE_MS = 60 * 1000;
@@ -156,8 +157,8 @@ function normalizeCourses(data) {
 		total: Math.max(0, Number(c.total) || 0)
 	}));
 	// Natural order, so "Course 2" comes before "Course 10"
-	const collator = new Intl.Collator(currentLocale(), { numeric: true, sensitivity: 'base' });
-	courses.sort((a, b) => collator.compare(a.name, b.name) || a.id - b.id);
+	const sorter = collator(currentLocale(), { numeric: true, sensitivity: 'base' });
+	courses.sort((a, b) => sorter.compare(a.name, b.name) || a.id - b.id);
 	return courses;
 }
 
@@ -522,8 +523,8 @@ function renderLessonsSection({ load = true } = {}) {
 
 function formatLessonDates(items) {
 	const locale = currentLocale();
-	const dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
-	const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
+	const dayFormat = dateFormatter(locale, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+	const timeFormat = dateFormatter(locale, { hour: '2-digit', minute: '2-digit' });
 	const labels = items.map((item) => {
 		const date = item?.date ? new Date(item.date) : null;
 		return date && !Number.isNaN(date.getTime()) ? { day: dayFormat.format(date), time: timeFormat.format(date) } : null;

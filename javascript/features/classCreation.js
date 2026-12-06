@@ -7,7 +7,7 @@
  */
 
 import { createClass, fetchClasses, addStudentsToClass } from '../api/classApi.js';
-import { fetchAllStudents } from '../api/studentApi.js';
+import { fetchAllStudents } from '../data/studentsStore.js';
 import { upsertCachedClass } from '../data/classesStore.js';
 import { showSkeletonRows, showLoadError, endBusy } from '../ui/skeleton.js';
 
@@ -24,7 +24,7 @@ import {
     setClassReady,
     setClassStudentAssignments
 } from '../state/appState.js';
-import { showOverlay, hideOverlay, getOverlay, openConfirmOverlay } from '../ui/overlays.js';
+import { showOverlay, hideOverlay, getOverlay, openConfirmOverlay, isOverlayVisible } from '../ui/overlays.js';
 import { renderClassItem, updateClassStatusUI, flashReadyBadge } from '../ui/classUI.js';
 import { getTeacherEmail, SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
 import { apiFetch } from '../api/http.js';
@@ -766,9 +766,3 @@ export function closeClassCreationWizard() {
     resetCreateClassFilters();
 }
 
-/**
- * Check if overlay is visible (helper)
- */
-function isOverlayVisible(overlay) {
-    return overlay && overlay.style.visibility === 'visible';
-}

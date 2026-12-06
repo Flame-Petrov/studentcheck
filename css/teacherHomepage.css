@@ -344,10 +344,6 @@
     transform: translateY(2px);
 }
 
-#manageStudentsOverlay{
-    visibility: hidden;
-}
-
 /* Dark buttons with white text for specific overlays */
 #manageStudentsOverlay .role-button,
 #studentInfoOverlay .role-button,

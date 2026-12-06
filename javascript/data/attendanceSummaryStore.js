@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Attendance totals per class (GET /attendance/summary?class_id=...), cached
  * per account + class id with the shared stale-while-revalidate cache.
@@ -12,19 +13,26 @@
  */
 
 import { fetchClassAttendance } from '../api/attendanceApi.js';
-import { cacheKey, teacherScope, readCache, isFresh, revalidate, invalidateCache } from './cache.js';
+import { readCache, isFresh, revalidate } from '../storage/cache.js';
+import { attendanceSummaryKey, attendanceVersion, invalidateAttendanceSummary } from '../storage/invalidation.js';
+
+export { attendanceSummaryKey, attendanceVersion, invalidateAttendanceSummary };
+
+/** @typedef {import('../types.js').AttendanceSummary} AttendanceSummary */
 
 export const ATTENDANCE_SUMMARY_MAX_AGE_MS = 60 * 1000;
 
-export function attendanceSummaryKey(classId) {
-    return cacheKey(teacherScope(), 'attendance-summary', String(classId));
-}
-
+/**
+ * @param {import('../types.js').AttendanceSummaryResponse | null | undefined} payload
+ * @returns {AttendanceSummary}
+ */
 function normalizeSummary(payload) {
     const items = Array.isArray(payload?.items) ? payload.items
         : Array.isArray(payload?.attendance) ? payload.attendance
             : [];
+    /** @type {Record<string, number>} */
     const byId = {};
+    /** @type {Record<string, number>} */
     const byFacultyNumber = {};
     items.forEach((row) => {
         const raw = row?.attendance_count ?? row?.count;
@@ -38,47 +46,37 @@ function normalizeSummary(payload) {
     return { byId, byFacultyNumber };
 }
 
+/**
+ * @param {string | number | null | undefined} classId
+ * @returns {import('../types.js').CacheEntry<AttendanceSummary> | null} cached summary (maybe stale)
+ */
 export function readAttendanceSummary(classId) {
     if (!classId) return null;
     return readCache(attendanceSummaryKey(classId));
 }
 
+/**
+ * @param {string | number | null | undefined} classId
+ * @returns {boolean}
+ */
 export function isAttendanceSummaryFresh(classId) {
     return isFresh(readAttendanceSummary(classId), ATTENDANCE_SUMMARY_MAX_AGE_MS);
 }
 
+/**
+ * @param {string | number} classId
+ * @returns {Promise<import('../types.js').RevalidateResult<AttendanceSummary>>}
+ */
 export function loadAttendanceSummary(classId) {
     return revalidate(attendanceSummaryKey(classId), async () => normalizeSummary(await fetchClassAttendance(classId)));
 }
 
 /**
- * Per-class attendance version, bumped whenever its attendance or roster
- * changes. Caches derived from attendance (e.g. a student's history) put it
- * in their key, so they can never serve data from before the change — also
- * after a reload (kept in sessionStorage, scoped to the account).
+ * Confirmed total for a student, or null when the summary has none.
+ * @param {AttendanceSummary | null | undefined} summary
+ * @param {{ id?: string | number | null, facultyNumber?: string | number | null }} [student]
+ * @returns {number | null}
  */
-function versionKey(classId) {
-    return cacheKey(teacherScope(), 'attendance-version', String(classId));
-}
-
-export function attendanceVersion(classId) {
-    if (!classId) return 0;
-    try {
-        return Number(sessionStorage.getItem(versionKey(classId))) || 0;
-    } catch (_) {
-        return 0;
-    }
-}
-
-export function invalidateAttendanceSummary(classId) {
-    if (!classId) return;
-    invalidateCache(attendanceSummaryKey(classId));
-    try {
-        sessionStorage.setItem(versionKey(classId), String(attendanceVersion(classId) + 1));
-    } catch (_) {}
-}
-
-/** Confirmed total for a student, or null when the summary has none. */
 export function attendanceCountFor(summary, { id, facultyNumber } = {}) {
     if (!summary) return null;
     const byId = id ? summary.byId?.[String(id)] : undefined;

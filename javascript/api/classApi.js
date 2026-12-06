@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Class API Module
  * 
@@ -7,10 +8,17 @@
 
 import { SERVER_BASE_URL, ENDPOINTS, getTeacherEmail } from '../config/api.js';
 import { saveClassStudents, loadClassStudentsFromStorage } from '../storage/studentStorage.js';
-import { invalidateStatistics } from '../data/classesStore.js';
+import { invalidateStatistics } from '../storage/invalidation.js';
 import { authJsonFetch, authHeaders } from './authFetch.js';
 import { apiFetch } from './http.js';
 import { hasAuthHeaderToken } from '../auth/authStore.js';
+
+/** @typedef {import('../types.js').Student} Student */
+/** @typedef {import('../types.js').ClassType} ClassType */
+/**
+ * An error with the HTTP status (and server error body) of a failed request
+ * @typedef {Error & { status?: number, body?: any }} HttpError
+ */
 
 const AUTH_401_ERRORS = new Set([
     'Missing bearer token',
@@ -18,16 +26,31 @@ const AUTH_401_ERRORS = new Set([
     'Invalid or expired token'
 ]);
 
+/**
+ * @param {any} err usually an ApiError from apiJson(), but anything thrown is accepted
+ * @returns {boolean}
+ */
 function isAuthError(err) {
     const msg = String(err?.body?.error || err?.message || '').trim();
     return err?.status === 401 && AUTH_401_ERRORS.has(msg);
 }
 
+/**
+ * @param {any} err usually an ApiError from apiJson(), but anything thrown is accepted
+ * @returns {boolean}
+ */
 function isForbiddenClassOwnership(err) {
     const msg = String(err?.body?.error || err?.message || '').toLowerCase();
     return err?.status === 403 && msg.includes('does not belong to authenticated teacher');
 }
 
+/**
+ * Log a failed mutation and rethrow it (a 403 for someone else's class as a
+ * plain HttpError with a readable message). Never returns.
+ * @param {string} endpoint
+ * @param {any} err usually an ApiError from apiJson(), but anything thrown is accepted
+ * @returns {never}
+ */
 function handleMutationApiError(endpoint, err) {
     console.warn('[API_AUTH_FAIL]', {
         endpoint,
@@ -43,7 +66,7 @@ function handleMutationApiError(endpoint, err) {
     }
 
     if (isForbiddenClassOwnership(err)) {
-        const forbidden = new Error("You don't have permission to modify this class.");
+        const forbidden = /** @type {HttpError} */ (new Error("You don't have permission to modify this class."));
         forbidden.status = 403;
         forbidden.body = err?.body || {};
         throw forbidden;
@@ -57,7 +80,7 @@ function handleMutationApiError(endpoint, err) {
  * @param {string} name - Class name
  * @param {Array<string>} studentIds - Array of student IDs
  * @param {string} teacherEmail - Teacher email
- * @param {'lecture'|'seminar'|'laboratory'} classType - Required class type
+ * @param {ClassType} classType - Required class type
  * @returns {Promise<{class_id: number}>} Created class data
  */
 export async function createClass(name, studentIds, teacherEmail, classType) {
@@ -75,7 +98,7 @@ export async function createClass(name, studentIds, teacherEmail, classType) {
  * Fetch all classes for the logged-in teacher.
  * The server identifies the teacher from the auth token; the teacherEmail
  * argument is accepted for backward compatibility but no longer sent.
- * @returns {Promise<{classes: Array<{id: number, name: string}>}>} Classes data
+ * @returns {Promise<{classes: import('../types.js').ApiClass[]}>} Classes data
  */
 export async function fetchClasses() {
     const result = await apiFetch(`${SERVER_BASE_URL + ENDPOINTS.createClass}`, {
@@ -84,7 +107,7 @@ export async function fetchClasses() {
     });
 
     if (!result.ok) {
-        const error = new Error(`Failed to fetch classes: ${result.status} ${result.statusText}`);
+        const error = /** @type {HttpError} */ (new Error(`Failed to fetch classes: ${result.status} ${result.statusText}`));
         error.status = result.status;
         throw error;
     }
@@ -99,9 +122,10 @@ export async function fetchClasses() {
 
 /**
  * Fetch students for a class
- * @param {number} classId - Class ID
+ * @param {number|string} classId - Class ID
  * @param {string} className - Class name (for storage)
- * @returns {Promise<Array<Object>>} Array of student objects
+ * @param {number} [retryCount] - Internal: 1 on the single retry after an empty answer
+ * @returns {Promise<Student[]>} Array of student objects
  */
 export async function fetchClassStudents(classId, className, retryCount = 0) {
     // Validate classId
@@ -130,7 +154,7 @@ export async function fetchClassStudents(classId, className, retryCount = 0) {
             console.error('[fetchClassStudents] Failed to parse JSON response', {
                 classId: numericClassId,
                 className,
-                error: e.message
+                error: /** @type {Error} */ (e).message
             });
             // Return empty array if response is not valid JSON
             return [];
@@ -182,9 +206,9 @@ export async function fetchClassStudents(classId, className, retryCount = 0) {
 
 /**
  * Add students to a class
- * @param {number} classId - Class ID
- * @param {Array<Object>} students - Array of student objects
- * @returns {Promise<Response>} Fetch response
+ * @param {number|string} classId - Class ID
+ * @param {Array<Partial<Student>>} students - Array of student objects
+ * @returns {Promise<any>} Parsed JSON body of the server's answer
  * @throws {Error} If the request fails
  */
 export async function addStudentsToClass(classId, students) {
@@ -237,9 +261,9 @@ export async function addStudentsToClass(classId, students) {
 
 /**
  * Remove a student from a class
- * @param {number} classId - Class ID
+ * @param {number|string} classId - Class ID
  * @param {string} facultyNumber - Student faculty number
- * @param {string} teacherEmail - Teacher email
+ * @param {string|null} [teacherEmail] - Teacher email
  * @returns {Promise<{success: boolean}>} Response data
  */
 export async function removeStudentFromClass(classId, facultyNumber, teacherEmail) {
@@ -274,7 +298,7 @@ export async function removeStudentFromClass(classId, facultyNumber, teacherEmai
 
 /**
  * Rename a class by ID
- * @param {number} classId - Class ID
+ * @param {number|string} classId - Class ID
  * @param {string} newName - New class name
  * @param {string} teacherEmail - Teacher email
  * @returns {Promise<{success: boolean}>} Response data
@@ -307,7 +331,7 @@ export async function renameClassById(classId, newName, teacherEmail) {
 /**
  * Change a class's type (PUT /classes with class_type only; the name stays)
  * @param {number|string} classId - Class ID
- * @param {'lecture'|'seminar'|'laboratory'} classType - New type
+ * @param {ClassType} classType - New type
  * @returns {Promise<{success: boolean}>} Response data
  */
 export async function updateClassTypeById(classId, classType) {
@@ -329,7 +353,7 @@ export async function updateClassTypeById(classId, classType) {
 
 /**
  * The teacher's archived classes, newest first.
- * @returns {Promise<Array<{id:number,name:string,archived_at:string,lessons_count:number,first_lesson_at:?string,last_lesson_at:?string,students_count:number}>>}
+ * @returns {Promise<import('../types.js').ArchivedClass[]>}
  */
 export async function fetchArchivedClasses() {
     try {
@@ -343,6 +367,8 @@ export async function fetchArchivedClasses() {
 /**
  * Bring an archived class back to the class list, optionally under a new name.
  * A taken name rejects with status 409 and body { code: 'name_taken', suggestedName }.
+ * @param {number|string} classId
+ * @param {string} [name] new name; omitted = keep the old one
  * @returns {Promise<{id:number,name:string}>} The restored class
  */
 export async function restoreArchivedClass(classId, name) {
@@ -360,6 +386,8 @@ export async function restoreArchivedClass(classId, name) {
 
 /**
  * Delete an archived class: it leaves the archive too (the server keeps the data).
+ * @param {number|string} classId
+ * @returns {Promise<any>} Response data
  */
 export async function deleteArchivedClass(classId) {
     try {
@@ -374,7 +402,7 @@ export async function deleteArchivedClass(classId) {
 
 /**
  * Archive a class by ID (the "delete" action: the server keeps it in the archive)
- * @param {number} classId - Class ID
+ * @param {number|string} classId - Class ID
  * @param {string} teacherEmail - Teacher email
  * @returns {Promise<{success: boolean}>} Response data
  */

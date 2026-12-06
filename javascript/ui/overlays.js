@@ -1,9 +1,46 @@
 /**
- * Overlay Management Module
- * 
- * Handles overlay DOM element management (show/hide/visibility).
- * Provides utilities for overlay operations.
+ * Overlays: every modal in the app is a native <dialog> opened with
+ * showModal(), so the browser provides the top layer (no z-index fights), an
+ * inert page behind it and the dialog semantics for assistive technology.
+ *
+ * Escape stays with the feature that owns the dialog: each one already decides
+ * what Escape means (close, step back, ask before discarding a scan). The
+ * browser's own "close request" is therefore suppressed while a dialog is open;
+ * other close requests (Android back gesture) are turned into an Escape key
+ * event for the same handlers. See docs/ARCHITECTURE.md → Dialogs.
  */
+
+/** @param {Element | null | undefined} el */
+function isDialog(el) {
+    return typeof HTMLDialogElement !== 'undefined' && el instanceof HTMLDialogElement;
+}
+
+function anyDialogOpen() {
+    return Boolean(document.querySelector('dialog[open]'));
+}
+
+// Runs after the features' own keydown listeners (window is the last stop of
+// the bubbling phase): they handled Escape, so the browser must not also close
+// the top dialog — or the one underneath it.
+window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && anyDialogOpen()) event.preventDefault();
+});
+
+/**
+ * Hand a close request that did not come from the Escape key (e.g. the Android
+ * back gesture) to the dialog's Escape handling, instead of closing it behind
+ * the feature's back.
+ * @param {HTMLDialogElement} dialog
+ */
+function routeCloseRequests(dialog) {
+    if (dialog.dataset.closeRequests === 'routed') return;
+    dialog.dataset.closeRequests = 'routed';
+    dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        const target = dialog.contains(document.activeElement) ? document.activeElement : dialog;
+        target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    });
+}
 
 // Cache of overlay elements
 const overlayCache = new Map();
@@ -32,7 +69,12 @@ export function getOverlay(id) {
 export function showOverlay(overlay, hideBodyOverflow = true) {
     const element = typeof overlay === 'string' ? getOverlay(overlay) : overlay;
     if (element) {
-        element.style.visibility = 'visible';
+        if (isDialog(element)) {
+            routeCloseRequests(element);
+            if (!element.open) element.showModal();
+        } else {
+            element.style.visibility = 'visible';
+        }
         if (hideBodyOverflow) {
             document.body.style.overflow = 'hidden';
         }
@@ -47,7 +89,11 @@ export function showOverlay(overlay, hideBodyOverflow = true) {
 export function hideOverlay(overlay, restoreBodyOverflow = true) {
     const element = typeof overlay === 'string' ? getOverlay(overlay) : overlay;
     if (element) {
-        element.style.visibility = 'hidden';
+        if (isDialog(element)) {
+            if (element.open) element.close();
+        } else {
+            element.style.visibility = 'hidden';
+        }
         if (restoreBodyOverflow) {
             document.body.style.overflow = '';
         }
@@ -62,7 +108,7 @@ export function hideOverlay(overlay, restoreBodyOverflow = true) {
 export function isOverlayVisible(overlay) {
     const element = typeof overlay === 'string' ? getOverlay(overlay) : overlay;
     if (!element) return false;
-    return element.style.visibility === 'visible';
+    return isDialog(element) ? element.open : element.style.visibility === 'visible';
 }
 
 /**
@@ -87,6 +133,7 @@ export function ensureOverlay(id, createFn) {
  */
 let confirmOverlay = null;
 let confirmBackdropHandler = null; // the open dialog's backdrop-click listener
+let confirmEscapeHandler = null;
 
 /** Translate a UI string via the global i18n helper, with an English fallback */
 function tr(key, fallback) {
@@ -103,12 +150,13 @@ function tr(key, fallback) {
  */
 export function ensureConfirmOverlay() {
     if (confirmOverlay) return confirmOverlay;
-    confirmOverlay = document.createElement('div');
+    confirmOverlay = document.createElement('dialog');
     confirmOverlay.id = 'confirmOverlay';
     confirmOverlay.className = 'overlay';
-    confirmOverlay.style.visibility = 'hidden';
+    confirmOverlay.setAttribute('aria-labelledby', 'confirmTitle');
+    confirmOverlay.setAttribute('aria-describedby', 'confirmMessage');
     confirmOverlay.innerHTML = `
-        <div class="confirm-popup" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="confirm-popup">
             <h3 id="confirmTitle" class="confirm-title">Confirm</h3>
             <p id="confirmMessage" class="confirm-message"></p>
             <div class="confirm-actions">
@@ -196,7 +244,18 @@ export function openConfirmOverlay(message, onConfirm, onCancel, options = {}) {
     };
     cleanup();
     wire();
-    confirmOverlay.style.visibility = 'visible';
+    showOverlay(confirmOverlay, false);
+    // Escape = Cancel. Handled here and stopped, so the dialog underneath
+    // (e.g. the class options the confirm was opened from) stays open.
+    if (confirmEscapeHandler) confirmOverlay.removeEventListener('keydown', confirmEscapeHandler);
+    confirmEscapeHandler = (e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        closeConfirmOverlay();
+        if (onCancel) onCancel();
+    };
+    confirmOverlay.addEventListener('keydown', confirmEscapeHandler);
     // Backdrop click = cancel. This used to be a { once: true } listener: any
     // click inside the dialog (its text, padding) bubbled up and used it up, so
     // the backdrop no longer closed the dialog. Now one listener per open dialog,
@@ -215,7 +274,11 @@ export function openConfirmOverlay(message, onConfirm, onCancel, options = {}) {
  */
 export function closeConfirmOverlay() {
     if (!confirmOverlay) return;
-    confirmOverlay.style.visibility = 'hidden';
+    hideOverlay(confirmOverlay, false);
+    if (confirmEscapeHandler) {
+        confirmOverlay.removeEventListener('keydown', confirmEscapeHandler);
+        confirmEscapeHandler = null;
+    }
     if (confirmBackdropHandler) {
         confirmOverlay.removeEventListener('click', confirmBackdropHandler);
         confirmBackdropHandler = null;

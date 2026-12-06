@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Application State Management Module
  * 
@@ -6,43 +7,62 @@
  * All state mutations should go through this module.
  */
 
-// Class ID lookup: className -> classId
+/** @typedef {import('../types.js').AttendanceMark} AttendanceMark */
+/** @typedef {import('../types.js').StudentTimestamp} StudentTimestamp */
+/** @typedef {import('../types.js').WizardStudent} WizardStudent */
+/** @typedef {import('../types.js').Html5QrcodeInstance} Html5QrcodeInstance */
+/** @typedef {import('../types.js').Student} Student */
+
+// Class ID lookup: className -> classId (null after a rename / archive)
+/** @type {Map<string, number | string | null>} */
 const classIdByName = new Map();
 
 // Attendance count cache: classId -> Map<studentId, count>
+/** @type {Map<number | string, Map<string, number>>} */
 const attendanceCountCache = new Map();
 
 // Classes with students assigned (ready for scanning)
+/** @type {Set<string>} */
 const readyClasses = new Set();
 
 // In-memory student assignments: className -> Set<studentIds>
+/** @type {Map<string, Set<string>>} */
 const classStudentAssignments = new Map();
 
 // Current class selection
+/** @type {HTMLElement | null} */
 let currentClassButton = null;
 let currentClassName = '';
 let currentClassId = '';
 
 // Class creation wizard state
+/** @type {Set<string>} */
 const wizardSelections = new Set();
 let wizardClassName = '';
+/** @type {Map<string, WizardStudent>} */
 const wizardStudentIndex = new Map(); // id -> { fullName, facultyNumber }
 
 // Student timestamp tracking: faculty_number -> { joined_at, left_at }
+/** @type {Map<string, StudentTimestamp>} */
 const studentTimestamps = new Map();
 
 // Attendance state per class: Map<className, Map<studentId, 'none'|'joined'|'completed'>>
+/** @type {Map<string, Map<string, AttendanceMark>>} */
 const attendanceState = new Map();
 
 // UI dot index for attendance overlay: Map<studentId, HTMLElement>
+/** @type {Map<string, HTMLElement>} */
 let attendanceDotIndex = new Map();
 
 // Scanner state
+/** @type {'joining' | 'leaving'} */
 let currentScanMode = 'joining';
+/** @type {Html5QrcodeInstance | null} */
 let html5QrCode = null;
 let lastScanAt = 0;
 
 // All students cache (shared across modules)
+/** @type {Student[] | null} */
 let allStudents = null;
 
 // ========== Class ID Management ==========
@@ -50,7 +70,7 @@ let allStudents = null;
 /**
  * Get class ID by class name
  * @param {string} className - Class name
- * @returns {number|null} Class ID or null if not found
+ * @returns {number|string|null} Class ID or null if not found
  */
 export function getClassIdByName(className) {
     return classIdByName.get(className) || null;
@@ -59,7 +79,7 @@ export function getClassIdByName(className) {
 /**
  * Set class ID for a class name
  * @param {string} className - Class name
- * @param {number} classId - Class ID
+ * @param {number|string|null} classId - Class ID (null: the name no longer has one)
  */
 export function setClassId(className, classId) {
     classIdByName.set(className, classId);
@@ -78,8 +98,8 @@ export function hasClassId(className) {
 
 /**
  * Get attendance count cache for a class
- * @param {number} classId - Class ID
- * @returns {Map<studentId, count>|undefined} Attendance count map
+ * @param {number|string} classId - Class ID
+ * @returns {Map<string, number>|undefined} Attendance count map (student id -> count)
  */
 export function getAttendanceCountCache(classId) {
     return attendanceCountCache.get(classId);
@@ -87,8 +107,8 @@ export function getAttendanceCountCache(classId) {
 
 /**
  * Set attendance count cache for a class
- * @param {number} classId - Class ID
- * @param {Map<studentId, count>} counts - Attendance count map
+ * @param {number|string} classId - Class ID
+ * @param {Map<string, number>} counts - Attendance count map (student id -> count)
  */
 export function setAttendanceCountCache(classId, counts) {
     attendanceCountCache.set(classId, counts);
@@ -131,7 +151,7 @@ export function getReadyClasses() {
 /**
  * Get student assignments for a class
  * @param {string} className - Class name
- * @returns {Set<studentId>|undefined} Set of student IDs
+ * @returns {Set<string>|undefined} Set of student IDs
  */
 export function getClassStudentAssignments(className) {
     return classStudentAssignments.get(className);
@@ -140,7 +160,7 @@ export function getClassStudentAssignments(className) {
 /**
  * Set student assignments for a class
  * @param {string} className - Class name
- * @param {Set<studentId>} studentIds - Set of student IDs
+ * @param {Set<string>} studentIds - Set of student IDs
  */
 export function setClassStudentAssignments(className, studentIds) {
     classStudentAssignments.set(className, studentIds);
@@ -149,7 +169,7 @@ export function setClassStudentAssignments(className, studentIds) {
 /**
  * Ensure class has an assignments set, create if missing
  * @param {string} className - Class name
- * @returns {Set<studentId>} Set of student IDs
+ * @returns {Set<string>} Set of student IDs
  */
 export function ensureClassStudentAssignments(className) {
     const existing = classStudentAssignments.get(className);
@@ -222,7 +242,7 @@ export function clearCurrentClass() {
 
 /**
  * Get wizard selections
- * @returns {Set<studentId>} Set of selected student IDs
+ * @returns {Set<string>} Set of selected student IDs
  */
 export function getWizardSelections() {
     return wizardSelections;
@@ -253,7 +273,7 @@ export function setWizardClassName(name) {
 
 /**
  * Get wizard student index
- * @returns {Map<studentId, {fullName, facultyNumber}>} Student index map
+ * @returns {Map<string, WizardStudent>} Student index map (student id -> name, faculty number)
  */
 export function getWizardStudentIndex() {
     return wizardStudentIndex;
@@ -261,7 +281,7 @@ export function getWizardStudentIndex() {
 
 /**
  * Set wizard student index
- * @param {Map<studentId, {fullName, facultyNumber}>} index - Student index map
+ * @param {Map<string, WizardStudent>} index - Student index map (student id -> name, faculty number)
  */
 export function setWizardStudentIndex(index) {
     wizardStudentIndex.clear();
@@ -274,7 +294,7 @@ export function setWizardStudentIndex(index) {
 
 /**
  * Get student timestamps map
- * @returns {Map<faculty_number, {joined_at, left_at}>} Timestamps map
+ * @returns {Map<string, StudentTimestamp>} Timestamps map (faculty number -> scan times)
  */
 export function getStudentTimestamps() {
     return studentTimestamps;
@@ -296,7 +316,7 @@ export function setStudentTimestamp(facultyNumber, joinedAt, leftAt) {
 /**
  * Get student timestamp
  * @param {string} facultyNumber - Faculty number
- * @returns {{joined_at: number|null, left_at: number|null}|undefined} Timestamp object
+ * @returns {StudentTimestamp|undefined} Timestamp object
  */
 export function getStudentTimestamp(facultyNumber) {
     return studentTimestamps.get(facultyNumber);
@@ -314,7 +334,7 @@ export function clearStudentTimestamps() {
 /**
  * Get attendance state for a class
  * @param {string} className - Class name
- * @returns {Map<studentId, 'none'|'joined'|'completed'>|undefined} Attendance state map
+ * @returns {Map<string, AttendanceMark>|undefined} Attendance state map
  */
 export function getAttendanceState(className) {
     return attendanceState.get(className);
@@ -323,13 +343,13 @@ export function getAttendanceState(className) {
 /**
  * Ensure attendance state exists for a class
  * @param {string} className - Class name
- * @returns {Map<studentId, 'none'|'joined'|'completed'>} Attendance state map
+ * @returns {Map<string, AttendanceMark>} Attendance state map
  */
 export function ensureAttendanceState(className) {
     if (!attendanceState.has(className)) {
         attendanceState.set(className, new Map());
     }
-    return attendanceState.get(className);
+    return /** @type {Map<string, AttendanceMark>} */ (attendanceState.get(className));
 }
 
 /**
@@ -344,7 +364,7 @@ export function clearAttendanceState(className) {
 
 /**
  * Get attendance dot index
- * @returns {Map<studentId, HTMLElement>} Dot index map
+ * @returns {Map<string, HTMLElement>} Dot index map
  */
 export function getAttendanceDotIndex() {
     return attendanceDotIndex;
@@ -352,7 +372,7 @@ export function getAttendanceDotIndex() {
 
 /**
  * Set attendance dot index
- * @param {Map<studentId, HTMLElement>} index - Dot index map
+ * @param {Map<string, HTMLElement>} index - Dot index map
  */
 export function setAttendanceDotIndex(index) {
     attendanceDotIndex = index;
@@ -385,7 +405,7 @@ export function setCurrentScanMode(mode) {
 
 /**
  * Get Html5Qrcode instance
- * @returns {Html5Qrcode|null} QR code scanner instance
+ * @returns {Html5QrcodeInstance|null} QR code scanner instance
  */
 export function getHtml5QrCode() {
     return html5QrCode;
@@ -393,7 +413,7 @@ export function getHtml5QrCode() {
 
 /**
  * Set Html5Qrcode instance
- * @param {Html5Qrcode|null} instance - QR code scanner instance
+ * @param {Html5QrcodeInstance|null} instance - QR code scanner instance
  */
 export function setHtml5QrCode(instance) {
     html5QrCode = instance;
@@ -419,7 +439,7 @@ export function setLastScanAt(timestamp) {
 
 /**
  * Get all students from shared cache
- * @returns {Array<Object>|null} Array of all students or null if not cached
+ * @returns {Student[]|null} Array of all students or null if not cached
  */
 export function getAllStudents() {
     return allStudents;
@@ -427,7 +447,7 @@ export function getAllStudents() {
 
 /**
  * Set all students in shared cache
- * @param {Array<Object>} students - Array of all students
+ * @param {Student[]} students - Array of all students
  */
 export function setAllStudents(students) {
     allStudents = students;

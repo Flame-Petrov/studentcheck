@@ -1,39 +1,10 @@
+// @ts-check
 /**
  * Utility Helpers Module
  * 
  * Pure utility functions with no side effects.
  * These functions are stateless and can be used anywhere.
  */
-
-import { getCurrentClass } from '../state/appState.js';
-
-/**
- * Get the active class name from multiple sources (button, title, or state)
- * @returns {string} Active class name or empty string
- */
-export function getActiveClassName() {
-    const current = getCurrentClass();
-    
-    // Prefer currentClassButton dataset
-    if (current.button) {
-        const fromBtn = (current.button.dataset.className || 
-                        current.button.dataset.originalLabel || 
-                        current.button.textContent || '')
-            .replace(/✓\s*Ready/g, '')
-            .trim();
-        if (fromBtn) return fromBtn;
-    }
-    
-    // Try ready popup title
-    const titleEl = document.querySelector('#readyClassTitle');
-    if (titleEl && titleEl.textContent) {
-        const fromTitle = titleEl.textContent.replace(/✓\s*Ready/g, '').trim();
-        if (fromTitle) return fromTitle;
-    }
-    
-    // Fallback to global currentClassName
-    return (current.name || '').trim();
-}
 
 /**
  * Get normalized class name text from a class button
@@ -57,7 +28,7 @@ export function getRawClassNameFromButton(button) {
  * Log an error with consistent formatting and context
  * @param {string} context - Context description (e.g., "closeScannerConfirm", "fetchClassStudents")
  * @param {Error|any} error - The error object
- * @param {Object} extra - Optional extra context data
+ * @param {Record<string, unknown>} [extra] - Optional extra context data
  */
 export function logError(context, error, extra = {}) {
     const message = error?.message || String(error);

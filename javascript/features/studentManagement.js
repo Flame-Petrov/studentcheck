@@ -7,7 +7,7 @@
 
 import { removeStudentFromClass as apiRemoveStudentFromClass, addStudentsToClass } from '../api/classApi.js';
 import { apiFetch } from '../api/http.js';
-import { fetchAllStudents } from '../api/studentApi.js';
+import { fetchAllStudents, cachedAllStudents } from '../data/studentsStore.js';
 import { showLoadError, endBusy, showStaleNote, hideStaleNote } from '../ui/skeleton.js';
 import { ensureRoster, markRosterChanged } from '../data/rosterStore.js';
 import { invalidateAttendanceSummary } from '../data/attendanceSummaryStore.js';
@@ -23,14 +23,12 @@ import {
     removeStudentFromClassAssignments,
     setClassReady,
     getClassIdByName,
-    setClassId,
-    getAllStudents,
-    setAllStudents
+    setClassId
 } from '../state/appState.js';
 import { loadClassStudentsFromStorage, addNewStudentsToStorage, resolveStudentFacultyNumber } from '../storage/studentStorage.js';
 import { getClassIdByNameFromStorage } from '../storage/classStorage.js';
 import { fetchClasses } from '../api/classApi.js';
-import { showOverlay, hideOverlay, getOverlay } from '../ui/overlays.js';
+import { showOverlay, hideOverlay, getOverlay, isOverlayVisible } from '../ui/overlays.js';
 import { toast as uiToast } from '../ui/toast.js';
 import { updateClassStatusUI } from '../ui/classUI.js';
 import { renderAttendanceForClass } from '../ui/attendanceUI.js';
@@ -842,20 +840,6 @@ async function resolveClassId(className) {
 let addStudentsShownList = false;
 let addStudentsSubmitting = false;
 
-/** All students from memory or the per-device cache (null when none). */
-function cachedAllStudents() {
-    const memory = getAllStudents();
-    if (Array.isArray(memory) && memory.length > 0) return memory;
-    try {
-        const stored = JSON.parse(localStorage.getItem('allStudents') || 'null');
-        if (Array.isArray(stored) && stored.length > 0) {
-            setAllStudents(stored);
-            return stored;
-        }
-    } catch (_) {}
-    return null;
-}
-
 /** Faculty numbers already in the class (assignments + stored roster). */
 function addStudentsExistingKeys(className) {
     const assignments = getClassStudentAssignments(className);
@@ -1211,13 +1195,6 @@ async function submitAddStudents(className) {
     }
 
     closeAddStudentsToClass();
-}
-
-/**
- * Check if overlay is visible
- */
-function isOverlayVisible(overlay) {
-    return overlay && overlay.style.visibility === 'visible';
 }
 
 /**

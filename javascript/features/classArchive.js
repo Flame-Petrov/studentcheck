@@ -19,6 +19,7 @@ import { loadClasses } from './classesView.js';
 import { openConfirmOverlay, showOverlay, hideOverlay, isOverlayVisible } from '../ui/overlays.js';
 import { toast as uiToast } from '../ui/toast.js';
 import { showSkeletonRows, showLoadError, endBusy } from '../ui/skeleton.js';
+import { formatDate as formatDateIntl } from '../utils/format.js';
 
 export const ARCHIVE_HASH = '#archive';
 
@@ -172,7 +173,7 @@ function load({ force = false } = {}) {
 function formatDate(iso, opts) {
     if (!iso) return '';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(lang(), opts);
+    return Number.isNaN(d.getTime()) ? '' : formatDateIntl(d, lang(), opts);
 }
 
 function lessonsText(item) {

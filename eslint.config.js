@@ -1,6 +1,26 @@
 import js from '@eslint/js';
 import globals from 'globals';
 
+// Module layers, lowest first. A module may import from its own layer and the
+// layers below it, never above (docs/ARCHITECTURE.md explains each layer):
+//   config → utils → storage, auth → api → state → data → ui → features → pages
+// (features may use each other; only the top-level page scripts sit above them)
+const LAYERS = ['config', 'utils', 'storage|auth', 'api', 'state', 'data', 'ui', 'features'];
+const layerRules = LAYERS.slice(0, -1).map((layer, index) => {
+    const above = LAYERS.slice(index + 1).flatMap((l) => l.split('|'));
+    return {
+        files: layer.split('|').map((dir) => `javascript/${dir}/**/*.js`),
+        rules: {
+            'no-restricted-imports': ['error', {
+                patterns: [{
+                    group: above.map((dir) => `../${dir}/*`),
+                    message: `"${layer}" modules may only import from lower layers (see docs/ARCHITECTURE.md).`,
+                }],
+            }],
+        },
+    };
+});
+
 export default [
     {
         ignores: ['javascript/vendor/**', 'javascript/xlsx.full.min.js', 'node_modules/**', 'test-results/**', 'playwright-report/**'],
@@ -49,4 +69,5 @@ export default [
         files: ['tests/**/*.js'],
         languageOptions: { globals: { ...globals.node, ...globals.browser } },
     },
+    ...layerRules,
 ];

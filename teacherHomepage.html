@@ -38,10 +38,9 @@
     <link rel="modulepreload" href="javascript/config/api.js">
     <link rel="modulepreload" href="javascript/config/vendor.js">
     <link rel="modulepreload" href="javascript/data/attendanceSummaryStore.js">
-    <link rel="modulepreload" href="javascript/data/cache.js">
     <link rel="modulepreload" href="javascript/data/classesStore.js">
-    <link rel="modulepreload" href="javascript/data/prefetch.js">
     <link rel="modulepreload" href="javascript/data/rosterStore.js">
+    <link rel="modulepreload" href="javascript/data/studentsStore.js">
     <link rel="modulepreload" href="javascript/features/attendance.js">
     <link rel="modulepreload" href="javascript/features/billingView.js">
     <link rel="modulepreload" href="javascript/features/chatSupport.js">
@@ -58,7 +57,10 @@
     <link rel="modulepreload" href="javascript/features/studentManagement.js">
     <link rel="modulepreload" href="javascript/features/studentStats.js">
     <link rel="modulepreload" href="javascript/state/appState.js">
+    <link rel="modulepreload" href="javascript/storage/cache.js">
     <link rel="modulepreload" href="javascript/storage/classStorage.js">
+    <link rel="modulepreload" href="javascript/storage/invalidation.js">
+    <link rel="modulepreload" href="javascript/storage/local.js">
     <link rel="modulepreload" href="javascript/storage/studentStorage.js">
     <link rel="modulepreload" href="javascript/ui/attendanceUI.js">
     <link rel="modulepreload" href="javascript/ui/classUI.js">
@@ -70,8 +72,10 @@
     <link rel="modulepreload" href="javascript/ui/skeleton.js">
     <link rel="modulepreload" href="javascript/ui/teacherShell.js">
     <link rel="modulepreload" href="javascript/ui/toast.js">
+    <link rel="modulepreload" href="javascript/utils/format.js">
     <link rel="modulepreload" href="javascript/utils/helpers.js">
     <link rel="modulepreload" href="javascript/utils/loadVendor.js">
+    <link rel="modulepreload" href="javascript/utils/prefetch.js">
     <!-- modulepreload:end -->
 </head>
 <body class="tp-app">
@@ -168,7 +172,7 @@
     <main class="tp-main" id="mainContainer" tabindex="-1">
 
         <!-- Search Students Overlay -->
-         <div class="overlay" id="searchStudentsOverlay">
+         <dialog class="overlay" id="searchStudentsOverlay">
             <div class="overlay-content" id="searchOverlayContent">
 
                 <div class="overlay-content-top-section" id="overlayContentTopSection">
@@ -228,13 +232,13 @@
                 </div>
 
             </div>
-        </div>
+        </dialog>
 
 
 
         <!-- Create Class Overlay -->
-         <div class="overlay" id="createClassOverlay">
-            <div class="card" role="dialog" aria-modal="true" aria-labelledby="classWizardTitle">
+         <dialog class="overlay" id="createClassOverlay" aria-labelledby="classWizardTitle">
+            <div class="card">
                 <div class="card-header">
                     <div class="overlay-top-bar">
                         <h1 id="classWizardTitle" class="title">Create Class</h1>
@@ -330,7 +334,7 @@
                 </div>
 
             </div>
-        </div>
+        </dialog>
 
 
 
@@ -339,8 +343,8 @@
         <!-- Manage students dialog. The shell (title, search, filters, column
              headings, footer) and skeleton rows are static so they show at once;
              javascript/features/manageStudentsDialog.js fills the table. -->
-        <div class="overlay" id="manageStudentsOverlay">
-            <div class="msd-dialog" role="dialog" aria-modal="true" aria-labelledby="manageStudentsTitle" aria-describedby="manageStudentsClassName" tabindex="-1">
+        <dialog class="overlay" id="manageStudentsOverlay" aria-labelledby="manageStudentsTitle" aria-describedby="manageStudentsClassName">
+            <div class="msd-dialog" tabindex="-1">
                 <div class="msd-header">
                     <div class="msd-heading">
                         <h2 id="manageStudentsTitle" class="msd-title">Управление на студенти</h2>
@@ -433,14 +437,14 @@
                     </button>
                 </div>
             </div>
-        </div>
+        </dialog>
 
 
 
         <!-- Class options dialog. Static shell so it shows at once, filled from
              the class list's state (javascript/features/classManagement.js). -->
-        <div class="overlay" id="classOptionsOverlay">
-            <div class="cod-dialog" role="dialog" aria-modal="true" aria-labelledby="classOptionsTitle" tabindex="-1">
+        <dialog class="overlay" id="classOptionsOverlay" aria-labelledby="classOptionsTitle">
+            <div class="cod-dialog" tabindex="-1">
                 <div class="cod-header">
                     <h2 id="classOptionsTitle" class="cod-title">Опции на дисциплината</h2>
                     <button type="button" id="closeClassOptionsBtn" class="cod-close" aria-label="Затвори">
@@ -495,13 +499,13 @@
                     <p class="cod-error" id="classOptionsDeleteError" role="alert" hidden></p>
                 </section>
             </div>
-        </div>
+        </dialog>
 
 
 
         <!-- Restore from the archive when an active class already has the name -->
-        <div class="overlay" id="restoreNameOverlay">
-            <div class="rnd-dialog" role="dialog" aria-modal="true" aria-labelledby="restoreNameTitle" aria-describedby="restoreNameText">
+        <dialog class="overlay" id="restoreNameOverlay" aria-labelledby="restoreNameTitle" aria-describedby="restoreNameText">
+            <div class="rnd-dialog">
                 <h2 class="rnd-title" id="restoreNameTitle">Името е заето</h2>
                 <p class="rnd-text" id="restoreNameText"></p>
                 <form id="restoreNameForm" novalidate>
@@ -514,13 +518,13 @@
                     </div>
                 </form>
             </div>
-        </div>
+        </dialog>
 
         <!-- Attendance export dialog: one dialog, three states (preparing /
              download started / failed) switched by data-state; the export
              itself is a background job (javascript/features/export.js). -->
-        <div class="overlay" id="exportOverlay">
-            <div class="exd-dialog" role="dialog" aria-modal="true" aria-labelledby="exportStateTitle" aria-describedby="exportClassName exportStateText" tabindex="-1" data-state="preparing">
+        <dialog class="overlay" id="exportOverlay" aria-labelledby="exportStateTitle" aria-describedby="exportClassName exportStateText">
+            <div class="exd-dialog" tabindex="-1" data-state="preparing">
                 <p class="exd-class" id="exportClassName"></p>
 
                 <!-- Decorative: spinner while preparing; animated check once the download
@@ -554,15 +558,15 @@
 
                 <p class="tp-visually-hidden" id="exportLive" role="status" aria-live="polite"></p>
             </div>
-        </div>
+        </dialog>
 
 
 
         <!-- Student details + attendance history: one dialog, two views switched
              in place (data-view). Static shell; javascript/features/studentDetailsDialog.js
              fills it. Values pending a request show a skeleton bar instead. -->
-        <div class="overlay" id="studentInfoOverlay">
-            <div class="sdd-dialog" role="dialog" aria-modal="true" aria-labelledby="studentDetailsTitle" tabindex="-1" data-view="details">
+        <dialog class="overlay" id="studentInfoOverlay" aria-labelledby="studentDetailsTitle">
+            <div class="sdd-dialog" tabindex="-1" data-view="details">
 
                 <section class="sdd-view sdd-view--details">
                     <div class="sdd-header">
@@ -641,14 +645,14 @@
 
                 <p class="tp-visually-hidden" id="studentDetailsLive" role="status" aria-live="polite"></p>
             </div>
-        </div>
+        </dialog>
 
 
 
         <!-- Add students dialog. The shell and skeleton rows are static so they
              show at once; javascript/features/studentManagement.js fills the list. -->
-        <div class="overlay" id="addStudentsClassOverlay">
-            <div class="asd-dialog" role="dialog" aria-modal="true" aria-labelledby="addStudentsTitle" aria-describedby="addStudentsDesc" tabindex="-1">
+        <dialog class="overlay" id="addStudentsClassOverlay" aria-labelledby="addStudentsTitle" aria-describedby="addStudentsDesc">
+            <div class="asd-dialog" tabindex="-1">
                 <div class="asd-header">
                     <div class="asd-heading">
                         <h2 id="addStudentsTitle" class="asd-title">Добави студенти</h2>
@@ -696,21 +700,21 @@
                 </div>
                 <p class="asd-error" id="addStudentsError" role="alert" hidden></p>
             </div>
-        </div>
+        </dialog>
 
 
 
         <!-- Discipline actions menu (opens from a discipline card). Rendered and
              moved to <body> by javascript/ui/disciplineActionsModal.js -->
-        <div id="readyClassPopupOverlay" style="visibility: hidden;"></div>
+        <dialog id="readyClassPopupOverlay" class="tp-modal-overlay"></dialog>
 
 
 
         <!-- QR scanner dialog. Static shell: the camera viewport keeps its final
              size from the start (dark placeholder + guides + status) and the
              live preview replaces the placeholder in place. -->
-        <div class="overlay" id="scannerOverlay">
-            <div class="sc-dialog" role="dialog" aria-modal="true" aria-labelledby="scannerTitle" tabindex="-1">
+        <dialog class="overlay" id="scannerOverlay" aria-labelledby="scannerTitle">
+            <div class="sc-dialog" tabindex="-1">
                 <div class="sc-header">
                     <div class="sc-heading">
                         <p class="sc-eyebrow" id="scannerEyebrow">Сканиране на присъствия</p>
@@ -772,31 +776,31 @@
                     <button type="button" id="scannerCloseBtn" class="tp-btn-primary sc-btn sc-finish">Приключи</button>
                 </div>
             </div>
-        </div>
+        </dialog>
 
 
 
         <!-- Attendance Overlay -->
-        <div class="overlay" id="attendanceOverlay">
-            <div class="ready-class-popup attendance-popup" role="dialog" aria-modal="true" aria-labelledby="attendanceTitle">
+        <dialog class="overlay" id="attendanceOverlay" aria-labelledby="attendanceTitle">
+            <div class="ready-class-popup attendance-popup">
                 <div class="overlay-top-bar">
                     <h2 id="attendanceTitle">Attendances</h2>
                     <button type="button" id="closeAttendanceBtn" class="close-small" aria-label="Close">×</button>
                 </div>
                 <div id="attendanceList" class="attendance-list"></div>
             </div>
-        </div>
+        </dialog>
 
 
 
         <!-- Not-Ready Class Overlay -->
-        <div class="overlay" id="notReadyClassOverlay">
+        <dialog class="overlay" id="notReadyClassOverlay">
             <div class="overlay-content" id="overlayContent">
 
                 
 
             </div>
-        </div>
+        </dialog>
 
 
 

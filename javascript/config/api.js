@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * API Configuration Module
  * 
@@ -27,14 +28,20 @@ export const ENDPOINTS = {
     checkStudentFacultyNumber: '/students/check-faculty-number',
     removeStudentFromClass: '/class_students/remove',
     // Fixed: Added missing endpoint for class attendance summary
-    classAttendanceSummary: (classId) => `/attendance/summary?class_id=${classId}`,
+    classAttendanceSummary: (/** @type {string | number} */ classId) => `/attendance/summary?class_id=${classId}`,
     statisticsStudents: '/statistics/students',
-    attendanceTimestamps: (classId) => `/attendance/timestamps?class_id=${classId}`,
+    attendanceTimestamps: (/** @type {string | number} */ classId) => `/attendance/timestamps?class_id=${classId}`,
+    /**
+     * @param {string | number | null | undefined} classId
+     * @param {string | number | null | undefined} [studentId]
+     * @param {string | number | null | undefined} [facultyNumber]
+     */
     attendanceHistory: (classId, studentId, facultyNumber) => {
         const params = new URLSearchParams();
-        if (classId) params.append('class_id', classId);
-        if (studentId) params.append('student_id', studentId);
-        if (facultyNumber) params.append('faculty_number', facultyNumber);
+        // String() is what append() does to its value anyway
+        if (classId) params.append('class_id', String(classId));
+        if (studentId) params.append('student_id', String(studentId));
+        if (facultyNumber) params.append('faculty_number', String(facultyNumber));
         return `/attendance/history?${params.toString()}`;
     },
 };

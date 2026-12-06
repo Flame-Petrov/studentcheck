@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Class rosters, loaded on demand (not one request per class card on load).
  *
@@ -11,22 +12,33 @@
 import { fetchClassStudents } from '../api/classApi.js';
 import { loadClassStudentsFromStorage } from '../storage/studentStorage.js';
 import { setClassReady } from '../state/appState.js';
-import { canPrefetch } from './prefetch.js';
+import { canPrefetch } from '../utils/prefetch.js';
+
+/** @typedef {import('../types.js').Student} Student */
 
 const ROSTER_MAX_AGE_MS = 60 * 1000;
+/** @type {Map<string, number>} class id -> when its roster was last fetched (ms) */
 const fetchedAt = new Map();
+/** @type {Map<string, Promise<Student[]>>} */
 const inflight = new Map();
 
-/** True when a roster for this class is already stored (possibly stale). */
+/**
+ * True when a roster for this class is already stored (possibly stale).
+ * @param {string} className
+ * @returns {boolean}
+ */
 export function hasStoredRoster(className) {
     return Array.isArray(loadClassStudentsFromStorage(className));
 }
 
 /**
+ * @param {string | number | null | undefined} classId
+ * @param {string} className
  * @param {object} [opts]
  * @param {number} [opts.maxAgeMs] - a stored roster younger than this is used as is
  * @param {boolean} [opts.rethrow] - reject on a failed fetch even when a stored
  *   roster exists (callers that show it already and want to flag a failed refresh)
+ * @returns {Promise<Student[]>}
  */
 export function ensureRoster(classId, className, { maxAgeMs = ROSTER_MAX_AGE_MS, rethrow = false } = {}) {
     const id = String(classId || '');
@@ -34,7 +46,7 @@ export function ensureRoster(classId, className, { maxAgeMs = ROSTER_MAX_AGE_MS,
     const stored = loadClassStudentsFromStorage(className);
     if (stored && Date.now() - (fetchedAt.get(id) || 0) < maxAgeMs) return Promise.resolve(stored);
     if (inflight.has(id)) {
-        const shared = inflight.get(id);
+        const shared = /** @type {Promise<Student[]>} */ (inflight.get(id));
         return rethrow ? shared.then((list) => list) : shared.catch((error) => {
             if (stored) return stored;
             throw error;
@@ -58,12 +70,19 @@ export function ensureRoster(classId, className, { maxAgeMs = ROSTER_MAX_AGE_MS,
     });
 }
 
+/**
+ * @param {string | number | null | undefined} classId
+ * @param {string} className
+ */
 export function prefetchRoster(classId, className) {
     if (!canPrefetch()) return;
     ensureRoster(classId, className).catch(() => {});
 }
 
-/** After a successful change to a class's students. */
+/**
+ * After a successful change to a class's students.
+ * @param {string | number | null | undefined} classId
+ */
 export function markRosterChanged(classId) {
     fetchedAt.delete(String(classId || ''));
 }

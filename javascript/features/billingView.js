@@ -12,8 +12,9 @@
 import { SERVER_BASE_URL } from '../config/api.js';
 import { apiFetch } from '../api/http.js';
 import { authHeaders } from '../api/authFetch.js';
-import { cacheKey, teacherScope, readCache, isFresh, revalidate, invalidateCache } from '../data/cache.js';
+import { cacheKey, teacherScope, readCache, isFresh, revalidate, invalidateCache } from '../storage/cache.js';
 import { showStaleNote, hideStaleNote } from '../ui/skeleton.js';
+import { formatDate as formatDateIntl } from '../utils/format.js';
 
 const MAX_AGE_MS = 60 * 1000;
 const STRIPE_FLAG = 'sc.billing.stripeReturn';
@@ -52,7 +53,7 @@ function formatDate(value) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '—';
     const lang = window.i18n?.getLanguage?.() || 'bg';
-    return date.toLocaleDateString(lang === 'bg' ? 'bg-BG' : 'en-GB');
+    return formatDateIntl(date, lang === 'bg' ? 'bg-BG' : 'en-GB');
 }
 
 function setError(message) {

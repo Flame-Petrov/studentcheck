@@ -10,7 +10,7 @@
  */
 
 import { fetchClasses } from '../api/classApi.js';
-import { revalidate, isFresh, readCache } from '../data/cache.js';
+import { revalidate, isFresh, readCache } from '../storage/cache.js';
 import { classesKey, normalizeClasses, readCachedClasses, CLASSES_MAX_AGE_MS } from '../data/classesStore.js';
 import { renderClassItem, setClassButtonLabel } from '../ui/classUI.js';
 import { setClassId } from '../state/appState.js';

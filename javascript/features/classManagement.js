@@ -9,6 +9,8 @@ import { getClassIdByNameFromStorage, classItemKey, removeClassFromStoredMap, ge
 
 import { fetchClasses, deleteClassById, renameClassById, updateClassTypeById } from '../api/classApi.js';
 import { invalidateArchive } from './classArchive.js';
+import { moveScannerDraft } from './attendance.js';
+import { moveClassStudents, removeClassStudents } from '../storage/studentStorage.js';
 import {
     getCurrentClass,
     setCurrentClass,
@@ -26,7 +28,7 @@ import { markRosterChanged } from '../data/rosterStore.js';
 import { invalidateAttendanceSummary } from '../data/attendanceSummaryStore.js';
 import { renameManageStudentsDialog } from './manageStudentsDialog.js';
 import { toast as uiToast } from '../ui/toast.js';
-import { openConfirmOverlay, showOverlay, hideOverlay, getOverlay } from '../ui/overlays.js';
+import { openConfirmOverlay, showOverlay, hideOverlay, getOverlay, isOverlayVisible } from '../ui/overlays.js';
 import { getRawClassNameFromButton } from '../utils/helpers.js';
 import { getTeacherEmail, normalizeEmail } from '../config/api.js';
 
@@ -419,7 +421,7 @@ function onClassOptionsKeydown(e) {
     if (!d || !isOverlayVisible(d.overlay)) return;
     // The delete confirmation sits on top and handles its own keys
     const confirm = document.getElementById('confirmOverlay');
-    if (confirm && confirm.style.visibility === 'visible') return;
+    if (isOverlayVisible(confirm)) return;
     if (e.key === 'Escape') {
         e.preventDefault();
         closeClassOptionsOverlay();
@@ -599,13 +601,6 @@ async function performDelete(token, classId, name) {
 }
 
 /**
- * Check if overlay is visible
- */
-function isOverlayVisible(overlay) {
-    return overlay && overlay.style.visibility === 'visible';
-}
-
-/**
  * Rename a class
  * @param {string} oldName - Old class name
  * @param {string} newName - New class name
@@ -628,12 +623,8 @@ export function renameClass(oldName, newName) {
         // Move the cached roster and any unsaved scanner draft to the new name.
         // The scanner and export look rosters up by name, so deleting them here
         // made every scan be ignored (and exports empty) until a reload.
-        [[`${from}:students`, `${to}:students`], [`scanner:draft:${from}`, `scanner:draft:${to}`]].forEach(([oldK, newK]) => {
-            const value = localStorage.getItem(oldK);
-            localStorage.removeItem(oldK);
-            if (value !== null) localStorage.setItem(newK, value);
-            else localStorage.removeItem(newK);
-        });
+        moveClassStudents(from, to);
+        moveScannerDraft(from, to);
 
         // Keep the id -> name map in sync so getClassIdByNameFromStorage finds the class
         const storedMap = getStoredClassesMap();
@@ -777,10 +768,8 @@ function removeDeletedClassLocally(n, classId) {
         if (key) localStorage.removeItem(key);
     } catch (_) {}
     
-    // Remove ${className}:students key
-    try {
-        localStorage.removeItem(`${n}:students`);
-    } catch (_) {}
+    // Remove the cached roster
+    removeClassStudents(n);
     
     // Remove readiness
     setClassReady(n, false);

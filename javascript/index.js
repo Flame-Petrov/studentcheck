@@ -1,7 +1,7 @@
 import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
 import { VENDOR } from './config/vendor.js';
 import { apiFetch } from './api/http.js';
-import { canPrefetch, prefetchUrl } from './data/prefetch.js';
+import { canPrefetch, prefetchUrl } from './utils/prefetch.js';
 
 const AUTH_TOKEN_KEY = 'auth.teacher.token';
 const AUTH_EXPIRES_AT_KEY = 'auth.teacher.expiresAt';

@@ -22,7 +22,7 @@
 
 import { getClassIdByNameFromStorage } from '../storage/classStorage.js';
 import { fetchClassAttendanceTimestamps } from '../api/attendanceApi.js';
-import { teacherScope } from '../data/cache.js';
+import { teacherScope } from '../storage/cache.js';
 import { getAuthToken } from '../auth/authStore.js';
 import { showOverlay, hideOverlay, isOverlayVisible } from '../ui/overlays.js';
 import { loadVendor } from '../utils/loadVendor.js';

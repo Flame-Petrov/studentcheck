@@ -145,3 +145,31 @@ export function ensureClassesContainerVisible() {
         if (listStyle.display === 'none') list.style.display = 'flex';
     }
 }
+
+/**
+ * Get the active class name from multiple sources (button, title, or state)
+ * @returns {string} Active class name or empty string
+ */
+export function getActiveClassName() {
+    const current = getCurrentClass();
+    
+    // Prefer currentClassButton dataset
+    if (current.button) {
+        const fromBtn = (current.button.dataset.className || 
+                        current.button.dataset.originalLabel || 
+                        current.button.textContent || '')
+            .replace(/✓\s*Ready/g, '')
+            .trim();
+        if (fromBtn) return fromBtn;
+    }
+    
+    // Try ready popup title
+    const titleEl = document.querySelector('#readyClassTitle');
+    if (titleEl && titleEl.textContent) {
+        const fromTitle = titleEl.textContent.replace(/✓\s*Ready/g, '').trim();
+        if (fromTitle) return fromTitle;
+    }
+    
+    // Fallback to global currentClassName
+    return (current.name || '').trim();
+}

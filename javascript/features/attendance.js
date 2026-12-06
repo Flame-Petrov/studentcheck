@@ -21,8 +21,10 @@ import { loadClassStudentsFromStorage, getStudentInfoForFacultyNumber, resolveSt
 import { fetchClassAttendance, saveAttendanceSession } from '../api/attendanceApi.js';
 import { updateAttendanceDot } from '../ui/attendanceUI.js';
 import { toast as uiToast } from '../ui/toast.js';
-import { getActiveClassName, logError } from '../utils/helpers.js';
-import { openConfirmOverlay, getOverlay, hideOverlay } from '../ui/overlays.js';
+import { localGet, localSet, localRemove, localSetJson } from '../storage/local.js';
+import { logError } from '../utils/helpers.js';
+import { getActiveClassName } from '../ui/classUI.js';
+import { openConfirmOverlay, getOverlay, hideOverlay, isOverlayVisible } from '../ui/overlays.js';
 import { closeScanner } from './scanner.js';
 
 const recentScanTimestamps = new Map();
@@ -80,8 +82,10 @@ function studentDetails(className, facultyNumber, payload) {
     return { name, facultyNumber };
 }
 
-function scannerDraftKey(className) {
-    return `${SCANNER_DRAFT_KEY_PREFIX}${String(className || '').trim()}`;
+/** Device-storage resource of a class's unsaved scan, and the key older builds used */
+function scannerDraft(className) {
+    const name = String(className || '').trim();
+    return [`scanner-draft|${name}`, `${SCANNER_DRAFT_KEY_PREFIX}${name}`];
 }
 
 function isDraftFresh(savedAt) {
@@ -119,7 +123,7 @@ function normalizeDraftTimestampEntries(entries) {
 }
 
 export function saveScannerDraftForClass(className) {
-    const key = scannerDraftKey(className);
+    const draft = scannerDraft(className);
     if (!String(className || '').trim()) return false;
     try {
         const classLabel = String(className);
@@ -128,8 +132,8 @@ export function saveScannerDraftForClass(className) {
         const attendance = normalizeDraftAttendanceEntries(Array.from(attendanceMap.entries()));
         const timestamps = normalizeDraftTimestampEntries(Array.from(timestampsMap.entries()));
         if (attendance.length === 0 && timestamps.length === 0) {
-            if (localStorage.getItem(key) !== null) {
-                localStorage.removeItem(key);
+            if (localGet(...draft) !== null) {
+                localRemove(...draft);
                 document.dispatchEvent(new CustomEvent('scannerDraftChanged', { detail: { className: classLabel } }));
             }
             return false;
@@ -141,7 +145,7 @@ export function saveScannerDraftForClass(className) {
             attendance,
             timestamps
         };
-        localStorage.setItem(key, JSON.stringify(payload));
+        if (!localSetJson(draft[0], payload)) return false;
         document.dispatchEvent(new CustomEvent('scannerDraftChanged', { detail: { className: classLabel } }));
         return true;
     } catch (_) {
@@ -150,10 +154,9 @@ export function saveScannerDraftForClass(className) {
 }
 
 export function restoreScannerDraftForClass(className) {
-    const key = scannerDraftKey(className);
     if (!String(className || '').trim()) return false;
     try {
-        const raw = localStorage.getItem(key);
+        const raw = localGet(...scannerDraft(className));
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         const savedAt = Number(parsed?.savedAt || 0);
@@ -187,19 +190,30 @@ export function restoreScannerDraftForClass(className) {
     }
 }
 
+/**
+ * Keep an unsaved scan when its class is renamed.
+ * @param {string} from
+ * @param {string} to
+ */
+export function moveScannerDraft(from, to) {
+    const value = localGet(...scannerDraft(from));
+    localRemove(...scannerDraft(from));
+    if (value !== null) localSet(scannerDraft(to)[0], value);
+    else localRemove(...scannerDraft(to));
+}
+
 export function clearScannerDraftForClass(className) {
     if (!String(className || '').trim()) return;
     try {
-        localStorage.removeItem(scannerDraftKey(className));
+        localRemove(...scannerDraft(className));
         document.dispatchEvent(new CustomEvent('scannerDraftChanged', { detail: { className: String(className) } }));
     } catch (_) {}
 }
 
 export function hasScannerDraftForClass(className) {
-    const key = scannerDraftKey(className);
     if (!String(className || '').trim()) return false;
     try {
-        const raw = localStorage.getItem(key);
+        const raw = localGet(...scannerDraft(className));
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         const savedAt = Number(parsed?.savedAt || 0);
@@ -596,7 +610,7 @@ export async function closeScannerDiscard(className, onClosed) {
         }
         clearStudentTimestamps();
         const attendanceOverlay = getOverlay('attendanceOverlay');
-        if (attendanceOverlay && attendanceOverlay.style.visibility === 'visible') {
+        if (isOverlayVisible(attendanceOverlay)) {
             hideOverlay(attendanceOverlay, false);
         }
         await closeScanner(() => {
@@ -632,6 +646,3 @@ export async function openDiscardScannerConfirm(className, onClosed) {
     );
 }
 
-function isOverlayVisible(overlay) {
-    return overlay && overlay.style.visibility === 'visible';
-}

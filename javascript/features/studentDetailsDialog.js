@@ -27,9 +27,10 @@ import {
     attendanceCountFor, attendanceVersion
 } from '../data/attendanceSummaryStore.js';
 import { fetchStudentAttendanceHistory } from '../api/attendanceApi.js';
-import { cacheKey, teacherScope, readCache, revalidate } from '../data/cache.js';
+import { cacheKey, teacherScope, readCache, revalidate } from '../storage/cache.js';
 import { showOverlay, hideOverlay, getOverlay, isOverlayVisible, openConfirmOverlay } from '../ui/overlays.js';
 import { showStaleNote, hideStaleNote } from '../ui/skeleton.js';
+import { formatDate } from '../utils/format.js';
 
 function t(key, fallback) {
     const value = window.i18n?.t?.(key);
@@ -223,12 +224,12 @@ function dayKey(ms) {
 }
 
 function formatDay(ms) {
-    return new Date(ms).toLocaleDateString(localeTag(), { day: 'numeric', month: 'long', year: 'numeric' });
+    return formatDate(new Date(ms), localeTag(), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function formatTime(ms) {
     const d = new Date(ms);
-    if (lang() === 'en') return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    if (lang() === 'en') return formatDate(d, 'en-US', { hour: 'numeric', minute: '2-digit' });
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
@@ -269,7 +270,7 @@ function timeCell(ms, invalid, groupKey) {
         const other = document.createElement('span');
         other.className = 'ahd-other-day';
         // full month name: a short numeric form ("13.03") reads like a time
-        other.textContent = new Date(ms).toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' });
+        other.textContent = formatDate(new Date(ms), localeTag(), { day: 'numeric', month: 'long' });
         td.append(' ', other);
     }
     return td;
@@ -550,7 +551,7 @@ function showView(view, { focus } = {}) {
 function onKeydown(e) {
     if (!dom || !state.open || !isOverlayVisible(dom.overlay)) return;
     const confirm = document.getElementById('confirmOverlay');
-    if (confirm && confirm.style.visibility === 'visible') return;
+    if (isOverlayVisible(confirm)) return;
     if (e.key === 'Escape') {
         e.preventDefault();
         if (state.view === 'history') showView('details', { focus: dom.historyBtn });

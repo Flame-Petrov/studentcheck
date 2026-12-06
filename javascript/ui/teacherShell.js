@@ -11,7 +11,6 @@
  */
 
 import { initLanguageSelect } from './languageSelect.js';
-import { initSupportChat } from '../features/chatSupport.js';
 
 let initialised = null;
 
@@ -24,7 +23,6 @@ export function initTeacherShell({ onNavigate, onIntent } = {}) {
     if (initialised) return initialised;
 
     initLanguageSelect(document.getElementById('tpLang'));
-    initSupportChat();
 
     const links = Array.from(document.querySelectorAll('.tp-nav-item[data-view]'));
     links.forEach((link) => {

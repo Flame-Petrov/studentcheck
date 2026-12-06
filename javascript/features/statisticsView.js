@@ -35,13 +35,14 @@
 import { SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
 import { apiFetch } from '../api/http.js';
 import { authHeaders } from '../api/authFetch.js';
-import { cacheKey, teacherScope, readCache, isFresh, revalidate } from '../data/cache.js';
+import { cacheKey, teacherScope, readCache, isFresh, revalidate } from '../storage/cache.js';
 import { showLoadError, showStaleNote, hideStaleNote, endBusy, showSkeletonRows } from '../ui/skeleton.js';
 import { createRowReveal } from '../ui/rowReveal.js';
 import {
     computeStudentStats, computeClassStats, trend, trendDirection,
     LOW_ATTENDANCE_PERCENT, LATE_GRACE_MINUTES, EARLY_GRACE_MINUTES
 } from './studentStats.js';
+import { formatDate, collator } from '../utils/format.js';
 
 const MAX_AGE_MS = 60 * 1000;
 const MODE_KEY = 'tp.stats.mode';
@@ -652,9 +653,9 @@ function periodLabel(start, unit, { long = false } = {}) {
     const locale = lang() === 'en' ? 'en-GB' : 'bg-BG';
     const date = new Date(start);
     if (unit === 'month') {
-        return date.toLocaleDateString(locale, long ? { month: 'long', year: 'numeric' } : { month: 'short', year: '2-digit' });
+        return formatDate(date, locale, long ? { month: 'long', year: 'numeric' } : { month: 'short', year: '2-digit' });
     }
-    const day = date.toLocaleDateString(locale, long ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' });
+    const day = formatDate(date, locale, long ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' });
     return long ? tf('tp_stats_week_of', 'Седмица от {d}', { d: day }) : day;
 }
 
@@ -849,7 +850,7 @@ function classStats(classId) {
 }
 
 function lessonDate(ms, opts = { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) {
-    return new Date(ms).toLocaleDateString(lang() === 'en' ? 'en-GB' : 'bg-BG', opts);
+    return formatDate(new Date(ms), lang() === 'en' ? 'en-GB' : 'bg-BG', opts);
 }
 
 function lessonLabel(lesson) {
@@ -882,8 +883,8 @@ let classReveal = null;
 const openLessons = new Set();
 
 function sortClassRows(rows, sort) {
-    const collator = new Intl.Collator(lang() === 'en' ? 'en' : 'bg', { sensitivity: 'base' });
-    const byName = (a, b) => collator.compare(a.student.name, b.student.name) || a.student.id - b.student.id;
+    const sorter = collator(lang() === 'en' ? 'en' : 'bg', { sensitivity: 'base' });
+    const byName = (a, b) => sorter.compare(a.student.name, b.student.name) || a.student.id - b.student.id;
     const list = rows.slice();
     if (sort === 'attended') list.sort((a, b) => a.attended - b.attended || b.absent - a.absent || byName(a, b));
     else list.sort(byName);
@@ -1129,7 +1130,7 @@ function renderClassDetail(id) {
 // ---------- one lesson ----------
 
 function timeOf(ms) {
-    return new Date(ms).toLocaleTimeString(lang() === 'en' ? 'en-GB' : 'bg-BG', { hour: '2-digit', minute: '2-digit' });
+    return formatDate(new Date(ms), lang() === 'en' ? 'en-GB' : 'bg-BG', { hour: '2-digit', minute: '2-digit' });
 }
 
 /**
@@ -1163,8 +1164,8 @@ function lessonStats(classId, lessonId) {
             early: earlyMin !== null && earlyMin > EARLY_GRACE_MINUTES ? Math.round(earlyMin) : null
         });
     });
-    const collator = new Intl.Collator(lang() === 'en' ? 'en' : 'bg', { sensitivity: 'base' });
-    const byName = (a, b) => collator.compare(a.student.name, b.student.name) || a.student.id - b.student.id;
+    const sorter = collator(lang() === 'en' ? 'en' : 'bg', { sensitivity: 'base' });
+    const byName = (a, b) => sorter.compare(a.student.name, b.student.name) || a.student.id - b.student.id;
     [present, absent, none].forEach((list) => list.sort(byName));
     return {
         c, p, started, ended, present, absent, none, arrivals, departures,

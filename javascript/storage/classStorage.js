@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Class Storage Module
  * 
@@ -6,6 +7,10 @@
  */
 
 import { normalizeEmail, getTeacherEmail } from '../config/api.js';
+import { localGetJson, localSetJson, localRemove } from './local.js';
+
+const CLASSES_MAP = 'classes-map';
+const LEGACY_CLASSES_MAP = 'classesMap';
 
 /**
  * Generate localStorage key for a class item
@@ -22,35 +27,25 @@ export function classItemKey(className, teacherEmail = null) {
 
 /**
  * Save classes map to localStorage
- * @param {Map<id, name>} classesMap - Map of class IDs to names
+ * @param {Map<number | string, string>} classesMap - Map of class IDs to names
  */
 export function saveClassesMap(classesMap) {
-    try {
-        localStorage.setItem('classesMap', JSON.stringify(Array.from(classesMap.entries())));
-    } catch (e) {
-        console.error('Error saving classes map:', e);
-    }
+    localSetJson(CLASSES_MAP, Array.from(classesMap.entries()));
 }
 
 /**
  * Get stored classes map from localStorage
- * @returns {Map<id, name>|null} Classes map or null if not found/error
+ * @returns {Map<number | string, string>|null} Classes map or null if not found/error
  */
 export function getStoredClassesMap() {
-    try {
-        const stored = localStorage.getItem('classesMap');
-        if (!stored) return null;
-        return new Map(JSON.parse(stored));
-    } catch (e) {
-        console.error('Error retrieving stored classesMap:', e);
-        return null;
-    }
+    const stored = localGetJson(CLASSES_MAP, LEGACY_CLASSES_MAP);
+    return Array.isArray(stored) ? new Map(stored) : null;
 }
 
 /**
  * Get class ID by class name from localStorage
  * @param {string} className - Class name
- * @returns {number|null} Class ID or null if not found
+ * @returns {number|string|null} Class ID (as it was stored) or null if not found
  */
 export function getClassIdByNameFromStorage(className) {
     const storedClassesMap = getStoredClassesMap();
@@ -92,7 +87,7 @@ export function removeClassFromStoredMap(className) {
 
     if (removed) {
         if (storedClassesMap.size === 0) {
-            localStorage.removeItem('classesMap');
+            localRemove(CLASSES_MAP, LEGACY_CLASSES_MAP);
         } else {
             saveClassesMap(storedClassesMap);
         }
