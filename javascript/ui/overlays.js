@@ -86,6 +86,7 @@ export function ensureOverlay(id, createFn) {
  * Reusable confirmation overlay
  */
 let confirmOverlay = null;
+let confirmBackdropHandler = null; // the open dialog's backdrop-click listener
 
 /** Translate a UI string via the global i18n helper, with an English fallback */
 function tr(key, fallback) {
@@ -196,18 +197,27 @@ export function openConfirmOverlay(message, onConfirm, onCancel, options = {}) {
     cleanup();
     wire();
     confirmOverlay.style.visibility = 'visible';
-    // Prevent backdrop click from propagating; treat as cancel
-    confirmOverlay.addEventListener('click', (e) => {
-        if (e.target === confirmOverlay) {
-            closeConfirmOverlay();
-            if (onCancel) onCancel();
-        }
-    }, { once: true });
+    // Backdrop click = cancel. This used to be a { once: true } listener: any
+    // click inside the dialog (its text, padding) bubbled up and used it up, so
+    // the backdrop no longer closed the dialog. Now one listener per open dialog,
+    // replaced on the next open and removed on close.
+    if (confirmBackdropHandler) confirmOverlay.removeEventListener('click', confirmBackdropHandler);
+    confirmBackdropHandler = (e) => {
+        if (e.target !== confirmOverlay) return;
+        closeConfirmOverlay();
+        if (onCancel) onCancel();
+    };
+    confirmOverlay.addEventListener('click', confirmBackdropHandler);
 }
 
 /**
  * Close confirmation overlay
  */
 export function closeConfirmOverlay() {
-    if (confirmOverlay) confirmOverlay.style.visibility = 'hidden';
+    if (!confirmOverlay) return;
+    confirmOverlay.style.visibility = 'hidden';
+    if (confirmBackdropHandler) {
+        confirmOverlay.removeEventListener('click', confirmBackdropHandler);
+        confirmBackdropHandler = null;
+    }
 }

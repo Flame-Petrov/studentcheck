@@ -26,7 +26,7 @@ import {
     ensureClassStudentAssignments
 } from '../state/appState.js';
 import { showOverlay, hideOverlay, getOverlay, openConfirmOverlay } from '../ui/overlays.js';
-import { renderClassItem, updateClassStatusUI, flashReadyBadge, attachNewClassButtonBehavior } from '../ui/classUI.js';
+import { renderClassItem, updateClassStatusUI, flashReadyBadge } from '../ui/classUI.js';
 import { getTeacherEmail, SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
 import { saveClassStudents, resolveStudentFacultyNumber } from '../storage/studentStorage.js';
 import { getStoredClassesMap, saveClassesMap } from '../storage/classStorage.js';
@@ -384,9 +384,9 @@ async function submitNewClassUnguarded() {
         });
         if (btn) {
             btn.dataset.classId = newClassId;
-            if (typeof window.handleClassButtonClickWrapper === 'function') {
-                attachNewClassButtonBehavior(btn, window.handleClassButtonClickWrapper);
-            }
+            // No attachNewClassButtonBehavior here: this is the button
+            // renderClassItem just made, which already has its click handler.
+            // Binding it again opened the class twice per click.
             updateClassStatusUI(btn);
             flashReadyBadge(btn);
         }
