@@ -889,18 +889,42 @@ function sortClassRows(rows, sort) {
     return list;
 }
 
+// Column headings of the discipline's table; on a narrow screen each number
+// cell shows its own (data-label), the rows being stacked
+const ATT_COLUMNS = {
+    student: ['tp_cls_col_student', 'Студент', 'tp-att-student'],
+    attended: ['tp_cls_col_attended', 'Присъствия', 'tp-att-num'],
+    absent: ['tp_cls_col_absent', 'Отсъствия', 'tp-att-num'],
+    missing: ['tp_cls_col_missing', 'Без запис', 'tp-att-num']
+};
+
+function attLabel(column) {
+    const [key, fallback] = ATT_COLUMNS[column];
+    return t(key, fallback);
+}
+
+/** A number cell; its role keeps the table semantics when the stacked layout changes its display. */
+function attCell(column, className, text) {
+    const td = el('td', className, text);
+    td.setAttribute('role', 'cell');
+    td.dataset.label = attLabel(column);
+    return td;
+}
+
 /** One table row: name (+ faculty no.), "attended / held", absences, lessons without a record. */
 function attendanceRow(r, held, showMissing) {
     const tr = el('tr', r.below ? 'is-low' : null);
+    tr.setAttribute('role', 'row');
     const nameCell = el('th', 'tp-att-student');
     nameCell.scope = 'row';
+    nameCell.setAttribute('role', 'rowheader');
     const link = el('a', 'tp-att-name', r.student.name);
     link.href = `${DETAIL_PREFIX}${r.student.id}`;
     link.dataset.studentId = String(r.student.id);
     nameCell.appendChild(link);
     if (r.student.facultyNumber) nameCell.appendChild(el('span', 'tp-att-fn', r.student.facultyNumber));
 
-    const count = el('td', 'tp-att-num tp-att-count');
+    const count = attCell('attended', 'tp-att-num tp-att-count');
     if (held > 0) {
         const of = el('span', 'tp-att-of', ` / ${held}`);
         of.setAttribute('aria-hidden', 'true');
@@ -913,8 +937,8 @@ function attendanceRow(r, held, showMissing) {
     } else {
         count.textContent = '—';
     }
-    tr.append(nameCell, count, el('td', 'tp-att-num', held > 0 ? String(r.absent) : '—'));
-    if (showMissing) tr.appendChild(el('td', 'tp-att-num tp-att-missing', r.missing > 0 ? String(r.missing) : '—'));
+    tr.append(nameCell, count, attCell('absent', 'tp-att-num', held > 0 ? String(r.absent) : '—'));
+    if (showMissing) tr.appendChild(attCell('missing', 'tp-att-num tp-att-missing', r.missing > 0 ? String(r.missing) : '—'));
     return tr;
 }
 
@@ -973,23 +997,24 @@ function classStudentsSection(c) {
     const wrap = el('div', 'tp-att-wrap');
     const table = el('table', 'tp-att-table');
     table.id = 'statsClassTable';
+    table.setAttribute('role', 'table');
     table.appendChild(el('caption', 'tp-visually-hidden',
         tf('tp_cls_table_caption', 'Присъствия на всеки студент от {n} проведени занятия', { n: c.held })));
     const headRow = el('tr');
-    const columns = [
-        ['tp_cls_col_student', 'Студент', 'tp-att-student'],
-        ['tp_cls_col_attended', 'Присъствия', 'tp-att-num'],
-        ['tp_cls_col_absent', 'Отсъствия', 'tp-att-num']
-    ];
-    if (showMissing) columns.push(['tp_cls_col_missing', 'Без запис', 'tp-att-num']);
-    columns.forEach(([key, fallback, className]) => {
-        const th = el('th', className, t(key, fallback));
+    headRow.setAttribute('role', 'row');
+    const columns = ['student', 'attended', 'absent'];
+    if (showMissing) columns.push('missing');
+    columns.forEach((column) => {
+        const th = el('th', ATT_COLUMNS[column][2], attLabel(column));
         th.scope = 'col';
+        th.setAttribute('role', 'columnheader');
         headRow.appendChild(th);
     });
     const thead = el('thead');
+    thead.setAttribute('role', 'rowgroup');
     thead.appendChild(headRow);
     const tbody = el('tbody');
+    tbody.setAttribute('role', 'rowgroup');
     table.append(thead, tbody);
     wrap.appendChild(table);
 
