@@ -1,4 +1,5 @@
 import { authHeaders } from '../api/authFetch.js';
+import { apiFetch } from '../api/http.js';
 import { SERVER_BASE_URL } from '../config/api.js';
 
 /**
@@ -24,7 +25,7 @@ export function initSupportChat() {
     if (!sendBtn || !input || !historyContainer) return;
 
     // We keep track of the history exactly as your backend expects it
-    let chatHistory = [];
+    const chatHistory = [];
     let isSending = false; // To prevent multiple simultaneous sends
 
     // --- Chat Logic ---
@@ -121,7 +122,6 @@ export function initSupportChat() {
 
         await appendMessage('user', text);
 
-
         const maxRetries = 3;
         let delayMs = 1000; // Start with 1 second delay for retries
         let lastError = null;
@@ -133,7 +133,7 @@ export function initSupportChat() {
 
         for(let attempt = 0; attempt < maxRetries; attempt++) {
             try {
-                const response = await fetch(`${SERVER_BASE_URL}/support/chat`, { 
+                const response = await apiFetch(`${SERVER_BASE_URL}/support/chat`, { 
                     method: 'POST',
                     headers: authHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify({ 

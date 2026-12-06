@@ -29,7 +29,7 @@ let wizardClassName = '';
 const wizardStudentIndex = new Map(); // id -> { fullName, facultyNumber }
 
 // Student timestamp tracking: faculty_number -> { joined_at, left_at }
-let studentTimestamps = new Map();
+const studentTimestamps = new Map();
 
 // Attendance state per class: Map<className, Map<studentId, 'none'|'joined'|'completed'>>
 const attendanceState = new Map();

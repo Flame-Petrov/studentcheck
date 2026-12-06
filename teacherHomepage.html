@@ -2,21 +2,10 @@
 <html lang="bg" data-default-lang="bg">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://studentcheck-server.onrender.com; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Дисциплини · StudentCheck</title>
-    <!-- Pick the view before first paint (no flash of the wrong view) -->
-    <script>
-        (function () {
-            var h = location.hash;
-            var view = h === '#payments' ? 'payments' : (h.indexOf('#statistics') === 0 ? 'statistics' : (h === '#chat' ? 'chat' : 'classes'));
-            document.documentElement.setAttribute('data-view', view);
-            if (view === 'payments') document.title = 'Плащания · StudentCheck';
-            if (view === 'statistics') document.title = 'Статистика · StudentCheck';
-            if (h.indexOf('#statistics/student/') === 0 || h.indexOf('#statistics/class/') === 0) document.documentElement.setAttribute('data-stats-detail', '');
-            if (view === 'chat') document.title = 'Чат · StudentCheck';
-            if (h === '#archive') document.documentElement.setAttribute('data-classes-archive', '');
-        })();
-    </script>
+    <script src="javascript/boot/teacher-head.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
@@ -37,24 +26,53 @@
     <link rel="stylesheet" href="css/exportDialog.css?v=1.0.0">
     <link rel="stylesheet" href="css/studentDetailsDialog.css?v=1.0.0">
     <link rel="stylesheet" href="css/scannerDialog.css?v=1.0.0">
-    <!-- Fetch the module graph in parallel instead of import-by-import -->
+    <!-- Every module of this page, fetched in parallel (scripts/modulepreload.js keeps this list current) -->
+    <!-- modulepreload:start -->
     <link rel="modulepreload" href="javascript/teacherHomepage.js">
-    <link rel="modulepreload" href="javascript/ui/teacherShell.js">
-    <link rel="modulepreload" href="javascript/ui/disciplineActionsModal.js">
-    <link rel="modulepreload" href="javascript/features/billingView.js">
-    <link rel="modulepreload" href="javascript/features/statisticsView.js">
-    <link rel="modulepreload" href="javascript/features/studentStats.js">
-    <link rel="modulepreload" href="javascript/features/classesView.js">
-    <link rel="modulepreload" href="javascript/features/studentManagement.js">
-    <link rel="modulepreload" href="javascript/features/manageStudentsDialog.js">
+    <link rel="modulepreload" href="javascript/api/attendanceApi.js">
+    <link rel="modulepreload" href="javascript/api/authFetch.js">
+    <link rel="modulepreload" href="javascript/api/classApi.js">
+    <link rel="modulepreload" href="javascript/api/http.js">
+    <link rel="modulepreload" href="javascript/api/studentApi.js">
+    <link rel="modulepreload" href="javascript/auth/authStore.js">
+    <link rel="modulepreload" href="javascript/config/api.js">
+    <link rel="modulepreload" href="javascript/config/vendor.js">
+    <link rel="modulepreload" href="javascript/data/attendanceSummaryStore.js">
+    <link rel="modulepreload" href="javascript/data/cache.js">
+    <link rel="modulepreload" href="javascript/data/classesStore.js">
+    <link rel="modulepreload" href="javascript/data/prefetch.js">
+    <link rel="modulepreload" href="javascript/data/rosterStore.js">
     <link rel="modulepreload" href="javascript/features/attendance.js">
+    <link rel="modulepreload" href="javascript/features/billingView.js">
+    <link rel="modulepreload" href="javascript/features/chatSupport.js">
+    <link rel="modulepreload" href="javascript/features/classArchive.js">
     <link rel="modulepreload" href="javascript/features/classCreation.js">
     <link rel="modulepreload" href="javascript/features/classManagement.js">
+    <link rel="modulepreload" href="javascript/features/classSearch.js">
+    <link rel="modulepreload" href="javascript/features/classesView.js">
+    <link rel="modulepreload" href="javascript/features/export.js">
+    <link rel="modulepreload" href="javascript/features/manageStudentsDialog.js">
     <link rel="modulepreload" href="javascript/features/scanner.js">
-    <link rel="modulepreload" href="javascript/features/chatSupport.js">
+    <link rel="modulepreload" href="javascript/features/statisticsView.js">
+    <link rel="modulepreload" href="javascript/features/studentDetailsDialog.js">
+    <link rel="modulepreload" href="javascript/features/studentManagement.js">
+    <link rel="modulepreload" href="javascript/features/studentStats.js">
     <link rel="modulepreload" href="javascript/state/appState.js">
-    <link rel="modulepreload" href="javascript/data/cache.js">
-    <link rel="modulepreload" href="javascript/api/classApi.js">
+    <link rel="modulepreload" href="javascript/storage/classStorage.js">
+    <link rel="modulepreload" href="javascript/storage/studentStorage.js">
+    <link rel="modulepreload" href="javascript/ui/attendanceUI.js">
+    <link rel="modulepreload" href="javascript/ui/classUI.js">
+    <link rel="modulepreload" href="javascript/ui/disciplineActionsModal.js">
+    <link rel="modulepreload" href="javascript/ui/dom.js">
+    <link rel="modulepreload" href="javascript/ui/languageSelect.js">
+    <link rel="modulepreload" href="javascript/ui/overlays.js">
+    <link rel="modulepreload" href="javascript/ui/rowReveal.js">
+    <link rel="modulepreload" href="javascript/ui/skeleton.js">
+    <link rel="modulepreload" href="javascript/ui/teacherShell.js">
+    <link rel="modulepreload" href="javascript/ui/toast.js">
+    <link rel="modulepreload" href="javascript/utils/helpers.js">
+    <link rel="modulepreload" href="javascript/utils/loadVendor.js">
+    <!-- modulepreload:end -->
 </head>
 <body class="tp-app">
 
@@ -89,7 +107,7 @@
     <div class="tp-shell">
         <div class="tp-sidebar" id="tpSidebar">
             <div class="tp-brand">
-                <button class="navbar-logo tp-logo" type="button" aria-label="Home" data-custom-logo="true" onclick="handleLogoClick()">
+                <button class="navbar-logo tp-logo" type="button" aria-label="Home" data-custom-logo="true" data-action="toggle-nav-menu">
                     <svg class="tp-logo-mark" viewBox="0 0 38 35" aria-hidden="true" focusable="false">
                         <path d="M0.6 19.6c1.3-1.5 2.7-2.6 4.2-3.4 2.6 2.2 5 4.9 7.3 8.1C18 14.6 25.6 6.6 35.4 0.4c0.9 0.5 1.7 1.2 2.2 2C28.7 10.8 21.3 21.4 15.6 34.6h-3.4C9 28.6 5.2 23.6 0.6 19.6z"/>
                     </svg>
@@ -115,15 +133,7 @@
                     </a></li>
                 </ul>
             </nav>
-            <script>
-                // Correct the active item before first paint when opened on another view
-                (function () {
-                    var view = document.documentElement.getAttribute('data-view');
-                    if (!view || view === 'classes') return;
-                    document.querySelector('.tp-nav-item[data-view="classes"]').removeAttribute('aria-current');
-                    document.querySelector('.tp-nav-item[data-view="' + view + '"]').setAttribute('aria-current', 'page');
-                })();
-            </script>
+            <script src="javascript/boot/teacher-nav.js"></script>
             <button class="tp-logout" id="tpLogoutBtn" type="button" data-i18n-attr="title:log_out">
                 <svg class="tp-icon tp-logout-icon" aria-hidden="true"><use href="#tp-i-logout"/></svg>
                 <span class="tp-logout-label" data-i18n="log_out">Изход</span>

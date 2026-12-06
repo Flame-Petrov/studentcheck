@@ -6,8 +6,8 @@
  */
 
 import { getClassIdByNameFromStorage, classItemKey, removeClassFromStoredMap, getStoredClassesMap, saveClassesMap } from '../storage/classStorage.js';
-import { loadClassStudentsFromStorage, saveClassStudents } from '../storage/studentStorage.js';
-import { fetchClassStudents, fetchClasses, deleteClassById, renameClassById, updateClassTypeById } from '../api/classApi.js';
+
+import { fetchClasses, deleteClassById, renameClassById, updateClassTypeById } from '../api/classApi.js';
 import { invalidateArchive } from './classArchive.js';
 import {
     getCurrentClass,
@@ -27,7 +27,7 @@ import { invalidateAttendanceSummary } from '../data/attendanceSummaryStore.js';
 import { renameManageStudentsDialog } from './manageStudentsDialog.js';
 import { toast as uiToast } from '../ui/toast.js';
 import { openConfirmOverlay, showOverlay, hideOverlay, getOverlay } from '../ui/overlays.js';
-import { getActiveClassName, getRawClassNameFromButton } from '../utils/helpers.js';
+import { getRawClassNameFromButton } from '../utils/helpers.js';
 import { getTeacherEmail, normalizeEmail } from '../config/api.js';
 
 /*
@@ -832,14 +832,6 @@ function removeDeletedClassLocally(n, classId) {
         clearCurrentClass();
         closeAllClassOverlays();
     }
-}
-
-function applyI18n() {
-    try {
-        if (window.i18n && typeof window.i18n.applyTranslations === 'function') {
-            window.i18n.applyTranslations();
-        }
-    } catch (_) {}
 }
 
 function i18nText(key, fallback) {

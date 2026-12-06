@@ -10,6 +10,7 @@
  */
 
 import { SERVER_BASE_URL } from '../config/api.js';
+import { apiFetch } from '../api/http.js';
 import { authHeaders } from '../api/authFetch.js';
 import { cacheKey, teacherScope, readCache, isFresh, revalidate, invalidateCache } from '../data/cache.js';
 import { showStaleNote, hideStaleNote } from '../ui/skeleton.js';
@@ -33,7 +34,7 @@ function key() {
 }
 
 async function fetchStatus() {
-    const res = await fetch(`${SERVER_BASE_URL}/api/billing/status`, { headers: authHeaders({ 'Accept': 'application/json' }) });
+    const res = await apiFetch(`${SERVER_BASE_URL}/api/billing/status`, { headers: authHeaders({ 'Accept': 'application/json' }) });
     if (!res.ok) {
         const error = new Error(`Status request failed (${res.status})`);
         error.status = res.status;
@@ -118,7 +119,7 @@ async function goToStripe(endpoint, body, button, pendingKey, pendingFallback, i
     setError('');
     setPending(button, true, t(pendingKey, pendingFallback), t(idleKey, idleFallback));
     try {
-        const res = await fetch(`${SERVER_BASE_URL}${endpoint}`, {
+        const res = await apiFetch(`${SERVER_BASE_URL}${endpoint}`, {
             method: 'POST',
             headers: authHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
             body: JSON.stringify(body)

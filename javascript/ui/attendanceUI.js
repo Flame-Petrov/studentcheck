@@ -4,7 +4,7 @@
  * Handles attendance overlay rendering and status dot updates.
  */
 
-import { ensureAttendanceState, getAttendanceState, getAttendanceDotIndex, setAttendanceDotIndex } from '../state/appState.js';
+import { ensureAttendanceState, getAttendanceDotIndex, setAttendanceDotIndex } from '../state/appState.js';
 import { loadClassStudentsFromStorage, resolveStudentFacultyNumber } from '../storage/studentStorage.js';
 
 /**

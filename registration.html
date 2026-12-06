@@ -2,14 +2,23 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://studentcheck-server.onrender.com; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Registration</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="css/shared.css">
     <link rel="icon" href="images/new_main_logo.png" type="image/png">
     <link rel="stylesheet" href="css/registration.css">
+    <!-- Every module of this page, fetched in parallel (scripts/modulepreload.js keeps this list current) -->
+    <!-- modulepreload:start -->
+    <link rel="modulepreload" href="javascript/registration.js">
+    <link rel="modulepreload" href="javascript/config/api.js">
+    <!-- modulepreload:end -->
 </head>
 <body class="registration-page">
-    <button class="navbar-logo" type="button" aria-label="Home" onclick="handleLogoClick()">
+    <button class="navbar-logo" type="button" aria-label="Home" data-action="toggle-nav-menu">
         <img src="images/new_main_logo.png" alt="Home">
     </button>
         <main class="card" role="form" aria-label="Registration form">

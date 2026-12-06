@@ -25,9 +25,8 @@ import {
     restoreScannerDraftForClass
 } from './attendance.js';
 import { showOverlay, hideOverlay, getOverlay, openConfirmOverlay } from '../ui/overlays.js';
+import { loadVendor } from '../utils/loadVendor.js';
 
-// Cache for html5-qrcode load promise
-let html5qrcodeLoadPromise = null;
 let scannerLifecycleCleanup = null;
 let activeScannerClassName = '';
 
@@ -39,7 +38,7 @@ let scannerSessionId = 0;
 let lastCameraStart = Promise.resolve();
 // Session whose camera start is in progress (no duplicate start per session)
 let startingSession = null;
-let feedbackTimer = null;
+const feedbackTimer = null;
 
 function t(key, fallback) {
     try {
@@ -296,36 +295,11 @@ function stopHtml5QrCodeStream(html5QrCode) {
 }
 
 /**
- * Ensure html5-qrcode library is loaded
+ * Load html5-qrcode when the scanner opens (pinned copy, checked by SRI hash)
  * @returns {Promise<Object>} Html5Qrcode constructor
  */
 function ensureHtml5QrcodeLoaded() {
-    if (window.Html5Qrcode) return Promise.resolve(window.Html5Qrcode);
-    if (html5qrcodeLoadPromise) return html5qrcodeLoadPromise;
-    // Self-hosted, pinned copy: loading '@latest' from a CDN let any new upstream
-    // release run on the teacher page (where the login token lives).
-    const sources = [
-        'javascript/vendor/html5-qrcode-2.3.8.min.js'
-    ];
-    html5qrcodeLoadPromise = new Promise((resolve, reject) => {
-        const tryNext = (i) => {
-            if (i >= sources.length) {
-                reject(new Error('Failed to load html5-qrcode library'));
-                return;
-            }
-            const script = document.createElement('script');
-            script.src = sources[i];
-            script.async = true;
-            script.onload = () => resolve(window.Html5Qrcode);
-            script.onerror = () => { script.remove(); tryNext(i + 1); };
-            document.head.appendChild(script);
-        };
-        tryNext(0);
-    }).catch((error) => {
-        html5qrcodeLoadPromise = null; // let Retry load it again
-        throw error;
-    });
-    return html5qrcodeLoadPromise;
+    return loadVendor('html5qrcode');
 }
 
 /**

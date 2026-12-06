@@ -14,10 +14,8 @@ import {
     getStudentTimestamp,
     setStudentTimestamp,
     getStudentTimestamps,
-    getCurrentClass,
     clearAttendanceState,
-    clearStudentTimestamps,
-    getAttendanceDotIndex
+    clearStudentTimestamps
 } from '../state/appState.js';
 import { loadClassStudentsFromStorage, getStudentInfoForFacultyNumber, resolveStudentFacultyNumber } from '../storage/studentStorage.js';
 import { fetchClassAttendance, saveAttendanceSession } from '../api/attendanceApi.js';
@@ -283,7 +281,7 @@ export function deriveStudentIdFromPayload(payload) {
  * @param {'joining'|'leaving'} mode - Scan mode
  * @param {Function} updateStudentInfoCountFn - Callback to update student info count
  */
-export function updateAttendanceState(className, studentFacultyNumber, mode, updateStudentInfoCountFn) {
+export function updateAttendanceState(className, studentFacultyNumber, mode, _updateStudentInfoCountFn) {
     if (!className || !studentFacultyNumber) return;
 
     // Guard: ignore scans for students not assigned to the class
@@ -337,7 +335,7 @@ export function updateAttendanceState(className, studentFacultyNumber, mode, upd
 export function handleScannedCode(data, mode, className, updateStudentInfoCountFn) {
     if (attendanceSaveInProgress) return;
     // Parse JSON payload from student QR (expects facultyNumber, name, email)
-    let payload = null;
+    let payload;
     try {
         payload = JSON.parse(data);
     } catch (_) {

@@ -6,6 +6,7 @@
  */
 
 import { SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
+import { apiFetch } from './http.js';
 import { invalidateStatistics } from '../data/classesStore.js';
 import { invalidateAttendanceSummary } from '../data/attendanceSummaryStore.js';
 import { serializeTimestamp } from '../utils/helpers.js';
@@ -17,7 +18,7 @@ import { authHeaders } from './authFetch.js';
  * @returns {Promise<{attendances: Array}|{items: Array}>} Attendance data
  */
 export async function fetchClassAttendance(classId) {
-    const res = await fetch(SERVER_BASE_URL + ENDPOINTS.classAttendanceSummary(classId), {
+    const res = await apiFetch(SERVER_BASE_URL + ENDPOINTS.classAttendanceSummary(classId), {
         headers: authHeaders({ 'Accept': 'application/json' })
     });
     if (!res.ok) throw new Error('Attendance summary fetch failed');
@@ -30,7 +31,7 @@ export async function fetchClassAttendance(classId) {
  * @returns {Promise<{timestamps: Array}>} Attendance timestamps data
  */
 export async function fetchClassAttendanceTimestamps(classId) {
-    const res = await fetch(SERVER_BASE_URL + ENDPOINTS.attendanceTimestamps(classId), {
+    const res = await apiFetch(SERVER_BASE_URL + ENDPOINTS.attendanceTimestamps(classId), {
         headers: authHeaders({ 'Accept': 'application/json' })
     });
     if (!res.ok) throw new Error('Attendance timestamps fetch failed');
@@ -46,7 +47,7 @@ export async function fetchClassAttendanceTimestamps(classId) {
  * @returns {Promise<Object>} Attendance history data
  */
 export async function fetchStudentAttendanceHistory(classId, { studentId, facultyNumber } = {}) {
-    const res = await fetch(
+    const res = await apiFetch(
         SERVER_BASE_URL + ENDPOINTS.attendanceHistory(classId, studentId, facultyNumber),
         { headers: authHeaders({ 'Accept': 'application/json' }) }
     );
@@ -88,7 +89,7 @@ export async function saveAttendanceSession(classId, records, { className, sessi
             : []
     };
 
-    const response = await fetch(SERVER_BASE_URL + ENDPOINTS.finishAttendanceSession, {
+    const response = await apiFetch(SERVER_BASE_URL + ENDPOINTS.finishAttendanceSession, {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload)
@@ -100,7 +101,7 @@ export async function saveAttendanceSession(classId, records, { className, sessi
     }
 
     let bodyText = '';
-    let data = null;
+    let data;
     try {
         bodyText = await response.text();
         data = bodyText ? JSON.parse(bodyText) : null;

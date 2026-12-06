@@ -12,6 +12,11 @@
   }
 
   window.handleLogoClick = handleLogoClick;
+  // Bound here instead of an inline onclick, so the CSP can forbid inline scripts
+  document.addEventListener('click', function (event) {
+    const target = event.target;
+    if (target && target.closest && target.closest('[data-action="toggle-nav-menu"]')) handleLogoClick();
+  });
 })();
 
 // Best-effort health ping while the app tab is open.
@@ -1043,10 +1048,6 @@
       create_class: 'Създай дисциплина',
       name: 'Име',
       add: 'Добави',
-      add_btn: 'Добави',
-      finish_btn: 'Завърши',
-      cancel_btn: 'Отказ',
-      confirm_btn: 'Потвърди',
       class_ready: 'Готово',
       manage_students: 'Управление на студенти',
       start_scanner: 'Стартирай скенер',
@@ -1093,10 +1094,6 @@
       already_in_badge: 'Добавен',
       err_class_name_taken: 'Това име на клас вече е използвано.',
       err_password_requirements: 'Моля, изпълнете всички изисквания за паролата.',
-      scanner_finish_title: 'Завърши дисциплината?',
-      scanner_finish_message: 'Данните за присъствията ще бъдат записани.',
-      scanner_close_title: 'Затвори скенера',
-      scanner_close_message: 'Затварянето на скенера ще изтрие данните за присъствията.',
       err_registration_failed_prefix: 'Неуспешна регистрация: ',
       err_registration_failed_unknown: 'Неизвестна грешка',
       err_network_unavailable: 'Мрежова грешка или сървърът е недостъпен.',
@@ -1275,7 +1272,7 @@
           opt.textContent = label;
           return;
         }
-        if (optionMap.hasOwnProperty(opt.value)) {
+        if (Object.hasOwn(optionMap, opt.value)) {
           opt.textContent = optionMap[opt.value];
           return;
         }

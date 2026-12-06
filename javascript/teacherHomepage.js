@@ -20,41 +20,36 @@ import { ensureRoster, hasStoredRoster, prefetchRoster } from './data/rosterStor
 import { canPrefetch, whenIdle, prefetchUrl } from './data/prefetch.js';
 import { clearAllCaches } from './data/cache.js';
 import { initClassSearch } from './features/classSearch.js';
-import { getTeacherEmail, SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
+import { getTeacherEmail } from './config/api.js';
+import { VENDOR } from './config/vendor.js';
 import { bootstrapTeacherAuthState, clearAuthState } from './auth/authStore.js';
-import { fetchClasses } from './api/classApi.js';
-import { fetchAllStudents } from './api/studentApi.js';
+
 import { fetchClassStudents } from './api/classApi.js';
 import {
     getCurrentClass,
     setCurrentClass,
-    clearCurrentClass,
     isClassReady,
     setClassReady,
-    setClassId,
-    getClassIdByName,
-    getClassStudentAssignments,
-    ensureClassStudentAssignments
+    getClassIdByName
 } from './state/appState.js';
-import { getStoredClassesMap, saveClassesMap, getClassIdByNameFromStorage } from './storage/classStorage.js';
+import { getStoredClassesMap, getClassIdByNameFromStorage } from './storage/classStorage.js';
 import { loadClassStudentsFromStorage, addNewStudentsToStorage } from './storage/studentStorage.js';
-import { renderClassItem, updateClassStatusUI, attachNewClassButtonBehavior, ensureClassesContainerVisible } from './ui/classUI.js';
-import { openClassCreationWizard, closeClassCreationWizard } from './features/classCreation.js';
-import { openClassOptionsOverlay, closeClassOptionsOverlay, renameClass, deleteClass, syncClassOptionsWithList } from './features/classManagement.js';
-import { openManageStudentsOverlay, openStudentInfoOverlay, openAddStudentsToClass, finalizeAddStudentsToClass, closeAllClassOverlays } from './features/studentManagement.js';
-import { openScannerOverlay, closeScanner, setScanMode } from './features/scanner.js';
+import { updateClassStatusUI } from './ui/classUI.js';
+import { openClassCreationWizard } from './features/classCreation.js';
+import { openClassOptionsOverlay, closeClassOptionsOverlay, deleteClass, syncClassOptionsWithList } from './features/classManagement.js';
+import { openManageStudentsOverlay } from './features/studentManagement.js';
+import { openScannerOverlay, closeScanner } from './features/scanner.js';
 import {
     openCloseScannerConfirm,
     openDiscardScannerConfirm,
-    getStudentAttendanceCountForClass,
     hasScannerDraftForClass,
     saveScannerDraftForClass
 } from './features/attendance.js';
 import { renderAttendanceForClass } from './ui/attendanceUI.js';
 import { handleDownloadAttendanceTable } from './features/export.js';
-import { showOverlay, hideOverlay, getOverlay, openConfirmOverlay } from './ui/overlays.js';
+import { showOverlay, hideOverlay, getOverlay } from './ui/overlays.js';
 import { createDisciplineActionsModal } from './ui/disciplineActionsModal.js';
-import { getActiveClassName, getRawClassNameFromButton } from './utils/helpers.js';
+import { getRawClassNameFromButton } from './utils/helpers.js';
 
 function i18nText(key, fallback) {
     try {
@@ -339,7 +334,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateScannerUnsavedDot();
         // Likely next steps: the roster (manage students / scanner) and the scanner library
         prefetchRoster(discipline.id, discipline.name);
-        if (canPrefetch()) prefetchUrl('javascript/vendor/html5-qrcode-2.3.8.min.js', 'script');
+        if (canPrefetch()) prefetchUrl(VENDOR.html5qrcode.src, 'script');
     }
 
     function closeReadyClassPopup() {
@@ -485,7 +480,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        for (const [id, name] of storedClassesMap.entries()) {
+        for (const name of storedClassesMap.values()) {
             const storedClass = loadClassStudentsFromStorage(name);
             if (storedClass && storedClass.length > 0) {
                 setClassReady(name, true);
@@ -538,7 +533,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         setCurrentClass(className, classId, btn);
         
-        const currentAfterSet = getCurrentClass();
         
         // Ensure dataset is complete (defensive)
         if (!btn.dataset.className) btn.dataset.className = className;

@@ -1,8 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap');
+/* Web fonts are linked from each page's <head> (with preconnect), never
+   @import-ed here: an @import is only discovered after this file downloads.
+   While a web font loads (font-display: swap) the text uses a local font
+   resized to the web font's metrics, so nothing shifts when it swaps in.
+   Values computed from the font files against Arial (fontaine method). */
+@font-face {
+  font-family: "Noto Sans Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 103.9%;
+  ascent-override: 102.88%;
+  descent-override: 28.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 105.83%;
+  ascent-override: 91.54%;
+  descent-override: 22.79%;
+  line-gap-override: 0%;
+}
 
 :root {
   /* Change this one variable to update font across the whole app. */
-  --app-font-family: "Noto Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --app-font-family: "Noto Sans", "Noto Sans Fallback", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --app-logo-top: 12px;
   --app-logo-left: 12px;
   --app-logo-size: 64px;

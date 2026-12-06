@@ -6,15 +6,15 @@
  */
 
 import { removeStudentFromClass as apiRemoveStudentFromClass, addStudentsToClass } from '../api/classApi.js';
+import { apiFetch } from '../api/http.js';
 import { fetchAllStudents } from '../api/studentApi.js';
-import { showSkeletonRows, showLoadError, endBusy, showStaleNote, hideStaleNote } from '../ui/skeleton.js';
+import { showLoadError, endBusy, showStaleNote, hideStaleNote } from '../ui/skeleton.js';
 import { ensureRoster, markRosterChanged } from '../data/rosterStore.js';
-import { invalidateAttendanceSummary, readAttendanceSummary, isAttendanceSummaryFresh, loadAttendanceSummary, attendanceCountFor } from '../data/attendanceSummaryStore.js';
+import { invalidateAttendanceSummary } from '../data/attendanceSummaryStore.js';
 import { initManageStudentsDialog, openManageStudentsDialog, refreshManageStudentsDialog, onManageStudentsHidden } from './manageStudentsDialog.js';
 import { initStudentDetailsDialog, openStudentDetails, onStudentDetailsHidden } from './studentDetailsDialog.js';
 import { fetchClassStudents } from '../api/classApi.js';
-import { getStudentAttendanceCountForClass } from './attendance.js';
-import { fetchStudentAttendanceHistory, fetchClassAttendanceTimestamps, fetchClassAttendance } from '../api/attendanceApi.js';
+
 import {
     getCurrentClass,
     setCurrentClass,
@@ -27,10 +27,10 @@ import {
     getAllStudents,
     setAllStudents
 } from '../state/appState.js';
-import { loadClassStudentsFromStorage, addNewStudentsToStorage, getStudentInfoForFacultyNumber, resolveStudentFacultyNumber } from '../storage/studentStorage.js';
-import { getClassIdByNameFromStorage, getStoredClassesMap } from '../storage/classStorage.js';
+import { loadClassStudentsFromStorage, addNewStudentsToStorage, resolveStudentFacultyNumber } from '../storage/studentStorage.js';
+import { getClassIdByNameFromStorage } from '../storage/classStorage.js';
 import { fetchClasses } from '../api/classApi.js';
-import { showOverlay, hideOverlay, getOverlay, openConfirmOverlay } from '../ui/overlays.js';
+import { showOverlay, hideOverlay, getOverlay } from '../ui/overlays.js';
 import { toast as uiToast } from '../ui/toast.js';
 import { updateClassStatusUI } from '../ui/classUI.js';
 import { renderAttendanceForClass } from '../ui/attendanceUI.js';
@@ -38,7 +38,7 @@ import { getTeacherEmail, SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
 import { authHeaders } from '../api/authFetch.js';
 
 // Module state
-let studentIndex = new Map(); // id -> full student object
+const studentIndex = new Map(); // id -> full student object
 let addStudentsOverlayInitialized = false;
 let addStudentsReturnToManage = false;
 
@@ -131,80 +131,6 @@ function getStudentEmail(student) {
     return '';
 }
 
-function summarizeEmailCandidate(rawValue) {
-    const raw = String(rawValue || '').trim();
-    if (!raw) return { present: false, status: 'missing' };
-
-    if (looksLikeEmail(raw)) {
-        return {
-            present: true,
-            status: 'plain_valid',
-            preview: raw.slice(0, 48),
-            length: raw.length
-        };
-    }
-
-    const decoded = decryptStudentEmail(raw);
-    if (looksLikeEmail(decoded)) {
-        return {
-            present: true,
-            status: 'decoded_valid',
-            preview: raw.slice(0, 48),
-            length: raw.length
-        };
-    }
-
-    return {
-        present: true,
-        status: 'invalid_or_undecodable',
-        preview: raw.slice(0, 48),
-        length: raw.length
-    };
-}
-
-function summarizeEmailSource(source) {
-    if (!source || typeof source !== 'object') {
-        return { exists: false };
-    }
-
-    const fields = [
-        'email',
-        'email_address',
-        'emailAddress',
-        'student_email',
-        'decrypted_email',
-        'plain_email',
-        'original_email',
-        'encrypted_email',
-        'email_encrypted'
-    ];
-
-    const candidates = fields
-        .map((field) => ({ field, ...summarizeEmailCandidate(source[field]) }))
-        .filter((entry) => entry.present);
-
-    return {
-        exists: true,
-        id: String(source.id || source.student_id || '').trim() || null,
-        faculty_number: String(getStudentFacultyNumber(source) || '').trim() || null,
-        resolved_email: getStudentEmail(source) || null,
-        candidates
-    };
-}
-
-function logMissingEmailDiagnostics({ studentId, className, studentObj, storageInfo, allInfo, mergedInfo }) {
-    console.warn('[student-info] Missing resolvable email for student', {
-        studentId: String(studentId || '').trim(),
-        className: String(className || '').trim(),
-        sources: {
-            overlayStudent: summarizeEmailSource(studentObj),
-            classStorage: summarizeEmailSource(storageInfo),
-            allStudentsCache: summarizeEmailSource(allInfo),
-            merged: summarizeEmailSource(mergedInfo)
-        }
-    });
-}
-
 function getStudentGroup(student) {
     return student?.group || student?.group_name || student?.groupName || student?.group_number || student?.groupNumber || '';
 }
@@ -255,26 +181,6 @@ function findStudentByKey(key, students) {
     }) || null;
 }
 
-function fillMissing(target, source) {
-    if (!source) return;
-    if (!getStudentFullName(target)) {
-        const name = getStudentFullName(source);
-        if (name) target.fullName = name;
-    }
-    if (!getStudentFacultyNumber(target)) {
-        const fac = getStudentFacultyNumber(source);
-        if (fac) target.faculty_number = fac;
-    }
-    if (!getStudentEmail(target)) {
-        const email = getStudentEmail(source);
-        if (email) target.email = email;
-    }
-    if (!getStudentGroup(target)) {
-        const group = getStudentGroup(source);
-        if (group) target.group = group;
-    }
-}
-
 function applyI18n() {
     try {
         if (window.i18n && typeof window.i18n.applyTranslations === 'function') {
@@ -283,45 +189,16 @@ function applyI18n() {
     } catch (_) {}
 }
 
-function parseTimestamp(value) {
-    if (!value) return null;
-    if (typeof value === 'number' && Number.isFinite(value)) {
-        return value;
-    }
-    if (typeof value === 'string') {
-        const trimmed = value.trim();
-        const bgMatch = trimmed.match(/^(\d{2})\.(\d{2})\.(\d{4}) г\., (\d{2}):(\d{2}):(\d{2})$/);
-        if (bgMatch) {
-            const [, day, month, year, hours, minutes, seconds] = bgMatch;
-            const d = new Date(year, month - 1, day, hours, minutes, seconds);
-            const parsed = d.getTime();
-            return Number.isNaN(parsed) ? null : parsed;
-        }
-        if (/^\d+$/.test(trimmed)) {
-            const numeric = Number(trimmed);
-            return Number.isFinite(numeric) ? numeric : null;
-        }
-    }
-    // iOS Safari rejects date strings with a space separator (e.g. "2024-01-15 10:30:00").
-    // Normalize to ISO 8601 by replacing the space with 'T' before parsing.
-    const normalized = typeof value === 'string' ? value.replace(' ', 'T') : value;
-    const parsed = Date.parse(normalized);
-    return Number.isNaN(parsed) ? null : parsed;
-}
-
-function logAttendanceHistoryDebug(stage, payload = {}) {
-}
-
 function showToast(message, tone = 'success') {
     uiToast(message, { tone, size: 'wide', duration: 1400, fadeMs: 300, replace: false });
 }
-let addStudentsSelections = new Set();
+const addStudentsSelections = new Set();
 let addStudentsRequestId = 0;
 let addStudentsIndex = new Map();
 
 // DOM helpers
 function getManageStudentsOverlay() { return getOverlay('manageStudentsOverlay'); }
-function getManageStudentsListEl() { return document.getElementById('manageStudentsList'); }
+
 function getAddStudentsClassOverlay() { return getOverlay('addStudentsClassOverlay'); }
 function getAddStudentsListEl() {
     const overlay = getAddStudentsClassOverlay();
@@ -820,7 +697,7 @@ async function requestAddStudentsWithFilters(overrides = {}) {
 
     try {
         const url = `${SERVER_BASE_URL + ENDPOINTS.students}?${params.toString()}`;
-        const result = await fetch(url, { method: 'GET', headers: authHeaders({ 'Accept': 'application/json' }) });
+        const result = await apiFetch(url, { method: 'GET', headers: authHeaders({ 'Accept': 'application/json' }) });
         if (!result.ok) {
             throw new Error(`HTTP ${result.status}`);
         }
@@ -960,10 +837,6 @@ async function resolveClassId(className) {
  * Render add students list
  * @param {string} className - Class name
  */
-async function renderAddStudentsList(className) {
-    // Kept for existing callers (Retry): reload the list for this class
-    return loadAddStudents(className);
-}
 
 // A list (or an empty/no-results message) for the current opening is on screen
 let addStudentsShownList = false;
@@ -1355,8 +1228,6 @@ function closeAllClassOverlays() {
     const manageOverlay = getManageStudentsOverlay();
     const studentInfo = getOverlay('studentInfoOverlay');
     onStudentDetailsHidden();
-    const scannerOverlay = getOverlay('scannerOverlay');
-
     if (readyPopupOverlay) hideOverlay(readyPopupOverlay);
     if (manageOverlay) {
         onManageStudentsHidden();

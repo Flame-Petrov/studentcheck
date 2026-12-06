@@ -1,4 +1,6 @@
 import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
+import { VENDOR } from './config/vendor.js';
+import { apiFetch } from './api/http.js';
 import { canPrefetch, prefetchUrl } from './data/prefetch.js';
 
 const AUTH_TOKEN_KEY = 'auth.teacher.token';
@@ -24,7 +26,6 @@ document.getElementById('unifiedLoginForm')?.addEventListener('submit', async fu
 
     const identifierInput = document.getElementById('loginIdentifier').value.trim();
     const password = document.getElementById('password').value;
-    const errorMessage = document.getElementById('error-message');
 
     if (!identifierInput || !password) {
         showError(t('err_login_required', 'Email/Faculty Number and Password are required.'));
@@ -43,8 +44,8 @@ document.getElementById('unifiedLoginForm')?.addEventListener('submit', async fu
 
     try {
         navigating = isStudent
-            ? await handleStudentLogin(identifierInput, password, errorMessage)
-            : await handleTeacherLogin(identifierInput, password, errorMessage);
+            ? await handleStudentLogin(identifierInput, password)
+            : await handleTeacherLogin(identifierInput, password);
     } catch (err) {
         console.error('Login request failed:', err);
         showError(t('err_login_network', 'Login failed: Network error or unavailable server.'));
@@ -67,8 +68,9 @@ function showError(msg) {
     errorMessage.classList.add('show');
 }
 
-async function handleStudentLogin(facultyNumber, password, errorMessage) {
-    const response = await fetch(SERVER_BASE_URL + ENDPOINTS.studentLogin, {
+async function handleStudentLogin(facultyNumber, password) {
+    const response = await apiFetch(SERVER_BASE_URL + ENDPOINTS.studentLogin, {
+        auth: false,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ facultyNumber, password })
@@ -98,9 +100,10 @@ async function handleStudentLogin(facultyNumber, password, errorMessage) {
     return false;
 }
 
-async function handleTeacherLogin(email, password, errorMessage) {
+async function handleTeacherLogin(email, password) {
     const normalizedEmail = email.toLowerCase();
-    const response = await fetch(SERVER_BASE_URL + ENDPOINTS.teacherLogin, {
+    const response = await apiFetch(SERVER_BASE_URL + ENDPOINTS.teacherLogin, {
+        auth: false,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: normalizedEmail, password })
@@ -165,7 +168,7 @@ async function handleTeacherLogin(email, password, errorMessage) {
 // Fetched into the HTTP cache only; nothing runs until the user logs in.
 const HOME_ASSETS = {
     teacher: ['teacherHomepage.html', 'css/teacherShell.css?v=1.4.0', 'css/teacherHomepage.css?v=2.2.0', 'javascript/teacherHomepage.js'],
-    student: ['studentHomepage.html', 'css/studentHomepage.css?v=2.2.0', 'javascript/studentHomepage.js', 'javascript/vendor/kjua-0.9.0.min.js']
+    student: ['studentHomepage.html', 'css/studentHomepage.css?v=2.2.0', 'javascript/studentHomepage.js', VENDOR.kjua.src]
 };
 
 function prefetchHomeFor(identifier) {

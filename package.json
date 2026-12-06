@@ -1,0 +1,31 @@
+{
+  "name": "studentcheck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StudentCheck frontend: QR-code class attendance (static HTML, CSS and native ES modules, no build step).",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc -p jsconfig.json",
+    "vendor:verify": "node scripts/verify-vendor.js",
+    "preload": "node scripts/modulepreload.js",
+    "preload:check": "node scripts/modulepreload.js --check",
+    "test": "playwright test --project=desktop --project=mobile",
+    "test:ui": "playwright test --ui",
+    "test:visual": "playwright test --project=visual",
+    "check": "npm run lint && npm run typecheck && npm run vendor:verify && npm run preload:check && npm test",
+    "test:visual:update": "playwright test --project=visual --update-snapshots"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "typescript": "^7.0.2"
+  }
+}

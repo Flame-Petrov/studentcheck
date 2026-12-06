@@ -22,12 +22,12 @@ import {
     setWizardStudentIndex,
     setClassId,
     setClassReady,
-    setClassStudentAssignments,
-    ensureClassStudentAssignments
+    setClassStudentAssignments
 } from '../state/appState.js';
 import { showOverlay, hideOverlay, getOverlay, openConfirmOverlay } from '../ui/overlays.js';
 import { renderClassItem, updateClassStatusUI, flashReadyBadge } from '../ui/classUI.js';
 import { getTeacherEmail, SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
+import { apiFetch } from '../api/http.js';
 import { saveClassStudents, resolveStudentFacultyNumber } from '../storage/studentStorage.js';
 import { getStoredClassesMap, saveClassesMap } from '../storage/classStorage.js';
 import { authHeaders } from '../api/authFetch.js';
@@ -43,7 +43,6 @@ function i18nText(key, fallback) {
 }
 
 const WIZARD_TOTAL_SLIDES = 2;
-let createClassSlideIndex = 0;
 let createClassFiltersInitialized = false;
 let createClassWizardWired = false;
 let createClassSubmitting = false;
@@ -95,7 +94,6 @@ function resetClassTypeSelect() {
  * @param {number} index - Slide index (0 or 1)
  */
 function goToSlide(index) {
-    createClassSlideIndex = index;
     const slideTrack = getCreateClassSlideTrack();
     if (!slideTrack) return;
     
@@ -672,7 +670,7 @@ async function fetchFilteredStudents(filters = {}) {
 
     try {
         const url = `${SERVER_BASE_URL + ENDPOINTS.students}${params.toString() ? `?${params.toString()}` : ''}`;
-        const result = await fetch(url, { method: 'GET', headers: authHeaders({ 'Accept': 'application/json' }) });
+        const result = await apiFetch(url, { method: 'GET', headers: authHeaders({ 'Accept': 'application/json' }) });
         if (!result.ok) {
             throw new Error(`HTTP ${result.status}`);
         }

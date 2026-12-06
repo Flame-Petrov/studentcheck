@@ -4,10 +4,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
 (function(){
     
 
-
-
-    // Debug toggle: set to false to silence internal diagnostic messages.
-    const DEBUG = true;
     const track = document.getElementById('slidesTrack');
     const progressBar = document.getElementById('progressBar');
 
@@ -22,9 +18,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
 
     const email = document.getElementById('email');
     const facultyNumber = document.getElementById('facultyNumber');
-
-
-
 
     const selectFaculty = document.getElementById('faculty');
     selectFaculty.addEventListener('change', () => {
@@ -70,9 +63,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         }
 
     });
-
-
-
 
     function t(key, fallback) {
         try {
@@ -150,13 +140,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
     const selectGroup = document.getElementById('group');
     const selectCourse = document.getElementById('course');
 
-
-
-
-
-
-
-
     const password = document.getElementById('password');
     const repeatPassword = document.getElementById('repeatPassword');
 
@@ -177,13 +160,8 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
     const TOTAL_STEPS = slides.length; // derive dynamically
     let step = 0;
 
-
-
-
     // Initialize active slide visibility (show only first)
     slides.forEach((sl,i)=> sl.classList.toggle('active', i===0));
-
-
 
     function resetSpecializations() {
 
@@ -194,15 +172,9 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
 
     }
 
-    function resetFaculty() {
-        selectFaculty.selectedIndex = 0;
-        resetSpecializations();
-    }
+    
 
-    function resetLevel() {
-        selectLevel.selectedIndex = 0;
-        resetSpecializations();
-    }
+    
 
     function populateSpecializations(faculty, level) {
 
@@ -212,7 +184,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
             console.error("Faculty or level is empty:", faculty, level);
             return false;
         }
-
 
         const facultySpecializations = SPECIALIZATIONS[faculty];
         if (!facultySpecializations) {
@@ -255,7 +226,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         return backBtn;
     }
 
-
     function updateUI() {
     // Activate current slide; hide others
     slides.forEach((sl,i)=> sl.classList.toggle('active', i===step));
@@ -290,10 +260,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
     // Removed automatic contact live validation so slide 2 errors only appear after user clicks Continue.
     }
 
-
-
-
-
     // Slide 1: Names (middle name now required)
     function validateSlide1() {
         const a = firstName.value.trim();
@@ -309,10 +275,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         clearError(errorSlide1);
         return true;
     }
-
-
-
-
 
     function validateEmailFormat(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
 
@@ -332,8 +294,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         el.textContent = '';
         el.removeAttribute('data-i18n-error-key');
     }
-
-
 
     function validateSlide2(){
         const facultyInvalid = (selectFaculty.value === "" || selectFaculty.selectedIndex === 0);
@@ -387,8 +347,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         return true;
     }
 
-
-
     // Slide 4 (index 3): Contact (email + faculty number)
     let contactErrorActivated = false; // becomes true after first failed Continue (or duplicate email server error)
     function validateSlide4() {
@@ -414,11 +372,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         return true;
     }
 
-
-
-
-
-
     // Unified validation state builder for Contact slide (email, faculty number, and group selection).
     function getContactState() {
         const e = email.value.trim();
@@ -434,7 +387,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         if (!/[A-Za-z0-9]/.test(f)) return { valid:false, message:t('err_faculty_letter_digit'), normalized:f, debug, key: 'err_faculty_letter_digit' };
         if (f.length > 50) return { valid:false, message:t('err_faculty_too_long'), normalized:f, debug, key: 'err_faculty_too_long' };
         // If it contains disallowed characters, attempt auto-sanitization (keep letters/digits and - _ . /)
-        const sanitized = f.replace(/[^A-Za-z0-9\-_.\/]/g,'');
+        const sanitized = f.replace(/[^A-Za-z0-9\-_./]/g,'');
         if (sanitized.length === 0) return { valid:false, message:t('err_faculty_invalid_chars'), normalized:f, debug, key: 'err_faculty_invalid_chars' };
         debug.sanitized = sanitized;
         return { valid:true, message:'', normalized:sanitized.toUpperCase(), debug, key: '' };
@@ -444,7 +397,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         const e = email.value.trim();
         const fRaw = facultyNumber.value.trim();
         const f = fRaw.replace(/\s+/g,'');
-        const sanitized = f.replace(/[^A-Za-z0-9\-_.\/]/g,'');
+        const sanitized = f.replace(/[^A-Za-z0-9\-_./]/g,'');
         const emailInvalid = !e || !validateEmailFormat(e);
         const facultyInvalid = (!f || f.length !== 9 || !/[A-Za-z0-9]/.test(f) || sanitized.length === 0);
         return { emailInvalid, facultyInvalid };
@@ -550,10 +503,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         }
     }
 
-
-
-
-
     let lastDuplicateEmail = null; // tracks last server-rejected email to clear red state on change
     let lastDuplicateFaculty = null; // tracks last server-rejected faculty number to clear red state on change
     function liveContactValidation() {
@@ -599,10 +548,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         }
     }
 
-
-
-
-
     // Slide 3 (index 2): Passwords
     function validatePassword() {
         const p1 = password.value;
@@ -616,9 +561,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         setInvalid(repeatPassword, !matchOk);
         return lengthOk && letterOk && numberOk && matchOk;
     }
-
-
-
 
     // Live password validation so mismatch appears immediately without waiting for Finish
     function livePasswordFeedback() {
@@ -638,10 +580,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         setState(reqNumber, numberOk);
         setState(reqMatch, matchOk);
     }
-
-
-
-
 
     async function next() {
         if (step === 0 && !validateSlide1()) { 
@@ -678,12 +616,8 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
             step++;
             updateUI();
             focusFirstInput();
-        } else {
         }
     }
-
-
-
 
     function back() {
         if (step > 0) {
@@ -693,17 +627,9 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         }
     }
 
-
-
-
-
     function focusFirstInput() {
         // Avoid auto-focus to prevent mobile keyboard opening unexpectedly
     }
-
-
-
-
 
     let submitting = false;
     async function finish() {
@@ -751,7 +677,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         try {
             submitting = true;
             finishBtn.disabled = true;
-            const originalText = finishBtn.textContent;
             finishBtn.textContent = t('submitting', 'Submitting...');
             window.PendingAction?.start(finishBtn, t('submitting', 'Submitting...'));
 
@@ -853,27 +778,15 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         }
     }
 
-
-
-
-
     nextBtn.addEventListener('click', next);
     finishBtn.addEventListener('click', finish);
-
-
 
     // Attach live validation listeners
     password.addEventListener('input', livePasswordFeedback);
     repeatPassword.addEventListener('input', livePasswordFeedback);
     email.addEventListener('input', () => { liveContactValidation(); });
 
-
-
-
-
     facultyNumber.addEventListener('input', () => { liveContactValidation(); });
-
-
 
     if (selectGroup) {
         selectGroup.addEventListener('change', () => {
@@ -888,9 +801,6 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         });
     }
 
-
-
-
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             if (step < TOTAL_STEPS - 1) { e.preventDefault(); next(); }
@@ -898,16 +808,12 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         }
     });
 
-
-
     // Hide contact error initially until user attempts to Continue.
     if (errorSlide4) errorSlide4.style.display = 'none';
     updateLevelOptionsForFaculty(selectFaculty.value);
     resetSpecializations();
     updateUI();
     focusFirstInput();
-
-
 
     
     // Password reveal/hide: single toggle controls both password fields
@@ -937,8 +843,5 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
             });
         });
     })();
-
-
-
 
 })();

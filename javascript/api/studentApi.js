@@ -6,6 +6,7 @@
  */
 
 import { SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
+import { apiFetch } from './http.js';
 import { setAllStudents, getAllStudents } from '../state/appState.js';
 import { authHeaders } from './authFetch.js';
 
@@ -54,7 +55,7 @@ export async function fetchAllStudents(options = {}) {
 
 async function requestAllStudents() {
     try {
-        const result = await fetch(`${SERVER_BASE_URL + ENDPOINTS.students}`, {
+        const result = await apiFetch(`${SERVER_BASE_URL + ENDPOINTS.students}`, {
             method: 'GET',
             headers: authHeaders({ 'Accept': 'application/json' })
         });

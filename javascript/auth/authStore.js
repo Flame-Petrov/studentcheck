@@ -1,19 +1,31 @@
-const AUTH_TOKEN_KEY = 'auth.teacher.token';
-const AUTH_EXPIRES_AT_KEY = 'auth.teacher.expiresAt';
+// @ts-check
+/**
+ * Sign-in state. Tokens live in sessionStorage only (they end with the tab) and
+ * every key is removed on logout or when the API rejects the token.
+ */
+export const AUTH_TOKEN_KEY = 'auth.teacher.token';
+export const AUTH_EXPIRES_AT_KEY = 'auth.teacher.expiresAt';
+export const STUDENT_TOKEN_KEY = 'auth.student.token';
+export const STUDENT_EXPIRES_AT_KEY = 'auth.student.expiresAt';
 
 const LEGACY_TOKEN_KEYS = ['authToken', 'token', 'accessToken', 'jwt'];
 
+/** @param {unknown} value */
 function safeParseNumber(value) {
     const num = Number(value);
     return Number.isFinite(num) ? num : 0;
 }
 
+/** @param {unknown} value */
 function normalizeToken(value) {
     const raw = String(value || '').trim();
     if (!raw) return '';
     return raw.replace(/^Bearer\s+/i, '').trim();
 }
 
+/**
+ * @param {{ token?: string, expiresAt?: number, teacher?: { email?: string } }} [state]
+ */
 export function saveAuthState({ token, expiresAt, teacher } = {}) {
     if (!token) throw new Error('Cannot save auth state without token');
     const normalizedToken = normalizeToken(token);
@@ -64,7 +76,8 @@ export function clearAuthState() {
         sessionStorage.removeItem('teacherData');
         localStorage.removeItem('teacherEmail');
         // Also drop cached rosters/classes (defined in shared.js)
-        if (typeof window !== 'undefined' && window.clearSessionData) window.clearSessionData();
+        const clearSessionData = /** @type {(() => void) | undefined} */ (window.clearSessionData);
+        if (typeof clearSessionData === 'function') clearSessionData();
     } catch (_) {}
 }
 
@@ -83,4 +96,26 @@ export function bootstrapTeacherAuthState() {
 
 export function hasAuthHeaderToken() {
     return Boolean(getAuthToken());
+}
+
+/** The signed-in student's token, or '' when missing or expired (an expired one is removed). */
+export function getStudentToken() {
+    try {
+        const token = sessionStorage.getItem(STUDENT_TOKEN_KEY) || '';
+        const expiresAt = Number(sessionStorage.getItem(STUDENT_EXPIRES_AT_KEY) || 0);
+        if (token && expiresAt && Date.now() >= expiresAt) {
+            clearStudentToken();
+            return '';
+        }
+        return token;
+    } catch (_) {
+        return '';
+    }
+}
+
+export function clearStudentToken() {
+    try {
+        sessionStorage.removeItem(STUDENT_TOKEN_KEY);
+        sessionStorage.removeItem(STUDENT_EXPIRES_AT_KEY);
+    } catch (_) {}
 }

@@ -9,7 +9,8 @@ import { SERVER_BASE_URL, ENDPOINTS, getTeacherEmail } from '../config/api.js';
 import { saveClassStudents, loadClassStudentsFromStorage } from '../storage/studentStorage.js';
 import { invalidateStatistics } from '../data/classesStore.js';
 import { authJsonFetch, authHeaders } from './authFetch.js';
-import { clearAuthState, hasAuthHeaderToken } from '../auth/authStore.js';
+import { apiFetch } from './http.js';
+import { hasAuthHeaderToken } from '../auth/authStore.js';
 
 const AUTH_401_ERRORS = new Set([
     'Missing bearer token',
@@ -36,9 +37,7 @@ function handleMutationApiError(endpoint, err) {
     });
 
     if (isAuthError(err)) {
-        clearAuthState();
-        alert('Session expired. Please log in again.');
-        window.location.href = 'index.html';
+        // apiFetch already announced it (app:authexpired); the page signs out once
         err.redirectingAuth = true;
         throw err;
     }
@@ -79,7 +78,7 @@ export async function createClass(name, studentIds, teacherEmail, classType) {
  * @returns {Promise<{classes: Array<{id: number, name: string}>}>} Classes data
  */
 export async function fetchClasses() {
-    const result = await fetch(`${SERVER_BASE_URL + ENDPOINTS.createClass}`, {
+    const result = await apiFetch(`${SERVER_BASE_URL + ENDPOINTS.createClass}`, {
         method: 'GET',
         headers: authHeaders({ 'Accept': 'application/json' })
     });
@@ -115,7 +114,7 @@ export async function fetchClassStudents(classId, className, retryCount = 0) {
         throw new Error(`Invalid classId: "${classId}" cannot be converted to a number`);
     }
     
-    const result = await fetch(
+    const result = await apiFetch(
         `${SERVER_BASE_URL + ENDPOINTS.class_students}?class_id=${encodeURIComponent(numericClassId)}`,
         {
             method: 'GET',
@@ -141,7 +140,7 @@ export async function fetchClassStudents(classId, className, retryCount = 0) {
         const students = data.students || data || [];
         
         // Ensure students is an array
-        let studentsArray = Array.isArray(students) ? students : [];
+        const studentsArray = Array.isArray(students) ? students : [];
         
         // WORKAROUND: If we just added students and got empty result, retry once after a delay
         // This handles cases where server inserts are still processing (server may not await inserts)

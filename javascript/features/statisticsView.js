@@ -33,6 +33,7 @@
  */
 
 import { SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
+import { apiFetch } from '../api/http.js';
 import { authHeaders } from '../api/authFetch.js';
 import { cacheKey, teacherScope, readCache, isFresh, revalidate } from '../data/cache.js';
 import { showLoadError, showStaleNote, hideStaleNote, endBusy, showSkeletonRows } from '../ui/skeleton.js';
@@ -87,7 +88,7 @@ function statisticsKey() {
 }
 
 async function fetchStatistics() {
-    const res = await fetch(SERVER_BASE_URL + ENDPOINTS.statisticsStudents, {
+    const res = await apiFetch(SERVER_BASE_URL + ENDPOINTS.statisticsStudents, {
         headers: authHeaders({ 'Accept': 'application/json' })
     });
     if (!res.ok) {

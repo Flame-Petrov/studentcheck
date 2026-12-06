@@ -2,26 +2,40 @@
 <html lang="en" class="student-app-root">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://studentcheck-server.onrender.com; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Student Home</title>
     <!-- Show the requested view (#courses / #profile) before any JavaScript runs -->
-    <script>
-        (function () {
-            var h = location.hash || '';
-            var view = h === '#profile' ? 'profile' : (h.indexOf('#courses') === 0 ? 'courses' : 'qr');
-            document.documentElement.setAttribute('data-sp-boot', view);
-        })();
-    </script>
+    <script src="javascript/boot/student-head.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="css/shared.css">
     <link rel="icon" href="images/new_main_logo.png" type="image/png">
     <link rel="stylesheet" href="css/studentHomepage.css?v=2.2.0">
     <link rel="stylesheet" href="css/skeleton.css?v=1.0.0">
-    <!-- Fetch the module graph in parallel instead of import-by-import -->
+    <!-- Every module of this page, fetched in parallel (scripts/modulepreload.js keeps this list current) -->
+    <!-- modulepreload:start -->
     <link rel="modulepreload" href="javascript/studentHomepage.js">
-    <link rel="modulepreload" href="javascript/ui/index.js">
+    <link rel="modulepreload" href="javascript/api/http.js">
+    <link rel="modulepreload" href="javascript/auth/authStore.js">
+    <link rel="modulepreload" href="javascript/config/api.js">
+    <link rel="modulepreload" href="javascript/config/vendor.js">
     <link rel="modulepreload" href="javascript/data/cache.js">
     <link rel="modulepreload" href="javascript/data/prefetch.js">
+    <link rel="modulepreload" href="javascript/state/appState.js">
+    <link rel="modulepreload" href="javascript/storage/studentStorage.js">
+    <link rel="modulepreload" href="javascript/ui/attendanceUI.js">
+    <link rel="modulepreload" href="javascript/ui/classUI.js">
+    <link rel="modulepreload" href="javascript/ui/dom.js">
+    <link rel="modulepreload" href="javascript/ui/index.js">
+    <link rel="modulepreload" href="javascript/ui/overlays.js">
     <link rel="modulepreload" href="javascript/ui/skeleton.js">
+    <link rel="modulepreload" href="javascript/ui/studentUI.js">
+    <link rel="modulepreload" href="javascript/ui/toast.js">
+    <link rel="modulepreload" href="javascript/utils/helpers.js">
+    <link rel="modulepreload" href="javascript/utils/loadVendor.js">
+    <!-- modulepreload:end -->
 </head>
 <body class="student-app">
 
@@ -56,25 +70,11 @@
                     <span class="language-corner-glyph" aria-hidden="true">🌐</span>
                     <span class="language-corner-text"></span>
                 </div>
-                <script>
-                    try {
-                        document.querySelector('#languageCornerDisplay .language-corner-text').textContent =
-                            (localStorage.getItem('language') || 'en').toUpperCase();
-                    } catch (e) {}
-                </script>
             </div>
         </div>
     </header>
 
-    <script>
-        // Mark the requested tab as current before the page script runs
-        (function () {
-            var view = document.documentElement.getAttribute('data-sp-boot') || 'qr';
-            document.querySelectorAll('.sp-tab[data-route="' + view + '"]').forEach(function (tab) {
-                tab.setAttribute('aria-current', 'page');
-            });
-        })();
-    </script>
+    <script src="javascript/boot/student-header.js"></script>
 
     <main class="sp-main" id="spMain">
 
@@ -180,37 +180,8 @@
         <a class="sp-tab" href="#profile" data-route="profile"><svg aria-hidden="true"><use href="#icon-user"/></svg><span data-i18n="sp_nav_profile">Profile</span></a>
     </nav>
 
-    <!-- QR library: kjua (canvas/SVG QR renderer) -->
-    <script src="javascript/vendor/kjua-0.9.0.min.js"></script>
     <script src="javascript/shared.js"></script>
     <script type="module" src="javascript/studentHomepage.js"></script>
-    <script>
-        // Fallback: the module renders the profile before "load". If it failed
-        // to load, replace the placeholders with an error and a Retry action.
-        window.addEventListener('load', function () {
-            setTimeout(function () {
-                var region = document.getElementById('profileRegion');
-                if (!region || region.getAttribute('aria-busy') !== 'true') return;
-                var bg = (document.documentElement.lang || 'bg') === 'bg';
-                region.removeAttribute('aria-busy');
-                document.getElementById('profileLoadingStatus').textContent = '';
-                region.querySelectorAll('.sp-skeleton').forEach(function (s) { s.parentNode.textContent = '—'; });
-                var box = document.getElementById('profileError');
-                box.className = 'sp-state';
-                box.setAttribute('role', 'alert');
-                box.innerHTML = '';
-                var p = document.createElement('p');
-                p.textContent = bg ? 'Профилът не можа да се зареди.' : 'Your profile could not be loaded.';
-                var retry = document.createElement('button');
-                retry.type = 'button';
-                retry.className = 'sp-button';
-                retry.textContent = bg ? 'Опитай отново' : 'Try again';
-                retry.addEventListener('click', function () { location.reload(); });
-                box.appendChild(p);
-                box.appendChild(retry);
-                box.hidden = false;
-            }, 0);
-        });
-    </script>
+    <script src="javascript/boot/student-fallback.js"></script>
 </body>
 </html>

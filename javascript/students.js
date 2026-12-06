@@ -11,7 +11,7 @@
     const raw = (typeof input === 'string') ? input : (input && input.full_name) || '';
     if (!raw) return { parts: [], firstName: '', middleName: '', lastName: '', fullName: '' };
     const parts = raw.trim().split(/\s+/).filter(Boolean);
-    let firstName = '', middleName = '', lastName = '';
+    let firstName, middleName = '', lastName = '';
     if (parts.length === 1) {
       firstName = parts[0];
     } else if (parts.length === 2) {

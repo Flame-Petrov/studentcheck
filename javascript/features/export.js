@@ -25,56 +25,14 @@ import { fetchClassAttendanceTimestamps } from '../api/attendanceApi.js';
 import { teacherScope } from '../data/cache.js';
 import { getAuthToken } from '../auth/authStore.js';
 import { showOverlay, hideOverlay, isOverlayVisible } from '../ui/overlays.js';
-
-// Cache for XLSX load promise
-let xlsxLoadPromise = null;
+import { loadVendor } from '../utils/loadVendor.js';
 
 /**
- * Ensure XLSX library is loaded
+ * Load SheetJS on first export (pinned copy, checked by SRI hash)
  * @returns {Promise<Object>} XLSX library object
  */
 function ensureXlsxLoaded() {
-    if (window.XLSX && window.XLSX.utils) return Promise.resolve(window.XLSX);
-    if (xlsxLoadPromise) return xlsxLoadPromise;
-    const sources = [
-        'javascript/xlsx.full.min.js',
-        '/javascript/xlsx.full.min.js',
-        './xlsx.full.min.js',
-        '/xlsx.full.min.js',
-        'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
-        'https://unpkg.com/xlsx/dist/xlsx.full.min.js',
-        'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
-    ];
-    xlsxLoadPromise = new Promise((resolve, reject) => {
-        let i = 0;
-        const tryNext = () => {
-            if (i >= sources.length) {
-                console.error('[Attendance Export] Failed to load XLSX library from all sources.');
-                reject(new Error('XLSX load failure'));
-                return;
-            }
-            const src = sources[i++];
-            const script = document.createElement('script');
-            script.src = src;
-            script.async = true;
-            script.onload = () => {
-                if (window.XLSX) {
-                    resolve(window.XLSX);
-                } else {
-                    tryNext();
-                }
-            };
-            script.onerror = () => {
-                script.remove();
-                tryNext();
-            };
-            document.head.appendChild(script);
-        };
-        tryNext();
-    });
-    // A failed load must not be cached: the next attempt tries again
-    xlsxLoadPromise.catch(() => { xlsxLoadPromise = null; });
-    return xlsxLoadPromise;
+    return loadVendor('xlsx');
 }
 
 /**
@@ -134,6 +92,7 @@ function parseTimestamp(value) {
 
 function sanitizeFileNamePart(value, fallback = 'class') {
     const cleaned = String(value || '')
+        // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
         .replace(/[<>:"/\\|?*\u0000-\u001F]/g, ' ')
         .trim()
         .replace(/\s+/g, '_')
@@ -143,7 +102,7 @@ function sanitizeFileNamePart(value, fallback = 'class') {
 
 function sanitizeSheetName(value, fallback = 'Attendance') {
     const cleaned = String(value || '')
-        .replace(/[:\\\/\?\*\[\]]/g, ' ')
+        .replace(/[:\\/?*[\]]/g, ' ')
         .trim()
         .replace(/\s+/g, ' ');
     return (cleaned || fallback).slice(0, 31);

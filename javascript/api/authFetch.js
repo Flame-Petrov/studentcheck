@@ -1,37 +1,23 @@
+// @ts-check
 import { getAuthToken } from '../auth/authStore.js';
+import { apiJson } from './http.js';
 
 /**
  * Build request headers that include the teacher's bearer token when signed in.
- * @param {Object} [extra] - Additional headers (e.g. Content-Type)
- * @returns {Object} Headers object for fetch
+ * Prefer apiFetch()/apiJson() from ./http.js, which add it themselves.
+ * @param {Record<string, string>} [extra] Additional headers (e.g. Content-Type)
+ * @returns {Record<string, string>}
  */
 export function authHeaders(extra = {}) {
     const token = getAuthToken();
     return token ? { ...extra, Authorization: `Bearer ${token}` } : { ...extra };
 }
 
-export async function authJsonFetch(url, options = {}) {
-    const token = getAuthToken();
-    const headers = new Headers(options.headers || {});
-    const hadAuthHeader = Boolean(token);
-
-    if (token) {
-        headers.set('Authorization', `Bearer ${token}`);
-    }
-    headers.set('Content-Type', 'application/json');
-
-    const response = await fetch(url, { ...options, headers });
-    const body = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-        const error = new Error(body?.error || body?.message || `HTTP ${response.status}`);
-        error.status = response.status;
-        error.body = body;
-        error.endpoint = url;
-        error.hadAuthHeader = hadAuthHeader;
-        throw error;
-    }
-
-    return body;
+/**
+ * JSON request with the teacher's token; throws ApiError on a non-2xx response.
+ * @param {string} url
+ * @param {import('./http.js').ApiRequestInit} [options]
+ */
+export function authJsonFetch(url, options = {}) {
+    return apiJson(url, { ...options, auth: 'teacher' });
 }
-

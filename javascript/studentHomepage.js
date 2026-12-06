@@ -1,8 +1,10 @@
-import { SERVER_BASE_URL } from './config/api.js';
+import { apiFetch } from './api/http.js';
+import { getStudentToken, clearStudentToken } from './auth/authStore.js';
 import { el, progressBar, stateBox, retryButton, signInLink } from './ui/index.js';
 import { cacheKey, readCache, isFresh, revalidate, clearAllCaches } from './data/cache.js';
 import { canPrefetch, whenIdle, prefetchOnIntent } from './data/prefetch.js';
 import { showStaleNote, hideStaleNote } from './ui/skeleton.js';
+import { loadVendor } from './utils/loadVendor.js';
 
 // Freshness of cached data shown instantly and refreshed in the background
 const COURSES_MAX_AGE_MS = 60 * 1000;
@@ -11,8 +13,6 @@ const LESSONS_MAX_AGE_MS = 2 * 60 * 1000;
 // A course is flagged "low attendance" when the attended share is below this.
 const LOW_ATTENDANCE_THRESHOLD_PERCENT = 50;
 
-const STUDENT_TOKEN_KEY = 'auth.student.token';
-const STUDENT_TOKEN_EXPIRES_KEY = 'auth.student.expiresAt';
 const SELECTED_COURSE_KEY = 'studentHome.selectedCourse';
 
 const state = {
@@ -119,21 +119,6 @@ function resolveStudentData(parsed) {
 	return null;
 }
 
-function getStudentToken() {
-	try {
-		const token = sessionStorage.getItem(STUDENT_TOKEN_KEY) || '';
-		const expiresAt = Number(sessionStorage.getItem(STUDENT_TOKEN_EXPIRES_KEY) || 0);
-		if (token && expiresAt && Date.now() >= expiresAt) {
-			sessionStorage.removeItem(STUDENT_TOKEN_KEY);
-			sessionStorage.removeItem(STUDENT_TOKEN_EXPIRES_KEY);
-			return '';
-		}
-		return token;
-	} catch (_) {
-		return '';
-	}
-}
-
 async function studentFetch(path) {
 	const token = getStudentToken();
 	if (!token) {
@@ -141,11 +126,9 @@ async function studentFetch(path) {
 		err.code = 'signin';
 		throw err;
 	}
-	const response = await fetch(SERVER_BASE_URL + path, {
-		headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${token}` }
-	});
+	const response = await apiFetch(path, { auth: 'student' });
 	if (response.status === 401) {
-		try { sessionStorage.removeItem(STUDENT_TOKEN_KEY); } catch (_) {}
+		clearStudentToken();
 		const err = new Error('Student token rejected');
 		err.code = 'signin';
 		throw err;
@@ -327,6 +310,12 @@ function applyRoute(route, { focus = false, load = true } = {}) {
 		if (tab.dataset.route === route.view) tab.setAttribute('aria-current', 'page');
 		else tab.removeAttribute('aria-current');
 	});
+
+	const qrContainer = document.getElementById('qrContainer');
+	if (route.view === 'qr' && state.student && qrContainer
+		&& (qrContainer.dataset.stale === 'true' || !qrContainer.hasChildNodes())) {
+		renderQr(state.student);
+	}
 
 	if (route.view === 'courses') {
 		if (load) loadCourses();
@@ -606,14 +595,29 @@ function renderLessons(course, stats, { load = true } = {}) {
 	return wrap;
 }
 
+// The QR library loads only when the QR view is shown (it is the default view,
+// but a student who lands on #courses or #profile never needs it).
+let qrRenderToken = 0;
 function renderQr(student) {
 	const qrContainer = document.getElementById('qrContainer');
 	if (!qrContainer) return;
-	qrContainer.replaceChildren();
-	if (typeof kjua !== 'function') {
-		qrContainer.appendChild(el('p', 'sp-qr-error', t('sp_qr_unavailable', 'QR code could not be generated.')));
+	if (state.route?.view !== 'qr') {
+		qrContainer.dataset.stale = 'true';
 		return;
 	}
+	delete qrContainer.dataset.stale;
+	const token = ++qrRenderToken;
+	loadVendor('kjua').then(
+		(kjua) => { if (token === qrRenderToken) drawQr(qrContainer, student, kjua); },
+		() => {
+			if (token !== qrRenderToken) return;
+			qrContainer.replaceChildren(el('p', 'sp-qr-error', t('sp_qr_unavailable', 'QR code could not be generated.')));
+		}
+	);
+}
+
+function drawQr(qrContainer, student, kjua) {
+	qrContainer.replaceChildren();
 	// Same payload the teacher scanner expects
 	const payload = {
 		name: student.full_name,

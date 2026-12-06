@@ -25,7 +25,7 @@
     --tp-focus-ring: 0 0 0 3px rgba(0, 161, 116, 0.32);
 
     /* type */
-    --tp-font: "Inter", "Segoe UI", system-ui, -apple-system, "Roboto", "Noto Sans", Arial, sans-serif;
+    --tp-font: "Inter", "Inter Fallback", "Segoe UI", system-ui, -apple-system, "Roboto", "Noto Sans", Arial, sans-serif;
     --tp-title-size: clamp(24px, 7vw, 28px);
     --tp-control-font: 16px;          /* >= 16px so iOS never zooms the search field */
     --tp-card-title-size: 16px;
