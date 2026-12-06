@@ -2,7 +2,7 @@
  * Class Creation Feature Module
  * 
  * Handles the 2-slide class creation wizard:
- * Slide 1: Class name input + class type (lecture / seminar / laboratory, required)
+ * Slide 1: Class name input + class type dropdown (lecture / seminar / laboratory, required)
  * Slide 2: Student selection with search/filter
  */
 
@@ -62,21 +62,32 @@ function getCreateClassStudentContainer() { return document.getElementById('crea
 function getCreateClassCloseBtn() { return document.getElementById('createClassCloseBtn'); }
 function getCreateClassSearchInput() { return document.getElementById('createClassSearchInput'); }
 function getCreateClassErrorType() { return document.getElementById('createClassErrorType'); }
-function getCreateClassTypeInputs() { return Array.from(document.querySelectorAll('input[name="createClassType"]')); }
+function getCreateClassTypeSelect() { return document.getElementById('createClassTypeSelect'); }
 
 // Same values as CLASS_TYPES on the server
 const CLASS_TYPES = ['lecture', 'seminar', 'laboratory'];
 
 /** @returns {string} The chosen class type, or '' when none is chosen yet */
 function getSelectedClassType() {
-    const checked = getCreateClassTypeInputs().find(input => input.checked);
-    return checked && CLASS_TYPES.includes(checked.value) ? checked.value : '';
+    const value = getCreateClassTypeSelect()?.value || '';
+    return CLASS_TYPES.includes(value) ? value : '';
 }
 
 function showClassTypeError(message) {
     const errorEl = getCreateClassErrorType();
     if (errorEl) errorEl.textContent = message || '';
-    document.getElementById('createClassTypeGroup')?.classList.toggle('invalid', !!message);
+    const select = getCreateClassTypeSelect();
+    if (select) {
+        select.classList.toggle('invalid', !!message);
+        select.setAttribute('aria-invalid', String(!!message));
+    }
+}
+
+/** Back to the placeholder ("choose a class type"), no error shown */
+function resetClassTypeSelect() {
+    const select = getCreateClassTypeSelect();
+    if (select) select.selectedIndex = 0;
+    showClassTypeError('');
 }
 
 /**
@@ -352,7 +363,7 @@ async function submitNewClassUnguarded() {
             saveClassesMap(storedMap);
         } catch (_) {}
         // Keep the cached class list in step (no refetch needed)
-        upsertCachedClass({ id: newClassId, name: className });
+        upsertCachedClass({ id: newClassId, name: className, class_type: classType });
         
         // Render class button
         const classList = document.getElementById('classList');
@@ -704,8 +715,11 @@ export function openClassCreationWizard() {
         backBtn?.addEventListener('click', () => goToSlide(0));
         nextBtn?.addEventListener('click', handleWizardNext);
         finishBtn?.addEventListener('click', submitNewClass);
-        getCreateClassTypeInputs().forEach(input => {
-            input.addEventListener('change', () => showClassTypeError(''));
+        getCreateClassTypeSelect()?.addEventListener('change', () => showClassTypeError(''));
+        // Like the type error: the name error goes away once something is typed
+        getCreateClassNameInput()?.addEventListener('input', () => {
+            const errorEl = getCreateClassErrorName();
+            if (errorEl && errorEl.textContent) errorEl.textContent = '';
         });
 
         overlay.addEventListener('click', (e) => {
@@ -750,8 +764,7 @@ export function closeClassCreationWizard() {
     if (nameInput) nameInput.value = '';
     const errorEl = getCreateClassErrorName();
     if (errorEl) errorEl.textContent = '';
-    getCreateClassTypeInputs().forEach(input => { input.checked = false; });
-    showClassTypeError('');
+    resetClassTypeSelect();
     resetCreateClassFilters();
 }
 

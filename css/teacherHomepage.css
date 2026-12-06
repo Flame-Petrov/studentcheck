@@ -189,66 +189,29 @@
     display: block;
 }
 
-/* Create Class: required class type (lecture / seminar / laboratory) */
+/* Create Class: required class type dropdown (lecture / seminar / laboratory).
+   Base look (border, radius, chevron) comes from .field select in registration.css. */
 #createClassOverlay .class-type-field {
-    border: 0;
     margin: 6px 0 14px 0;
-    padding: 0;
-    min-width: 0;
 }
-#createClassOverlay .class-type-field legend {
-    font-weight: 700;
-    font-size: 0.95rem;
-    padding: 0;
-    margin-bottom: 8px;
-}
-#createClassOverlay .class-type-options {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-}
-#createClassOverlay .class-type-option {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 14px;
-    background: #f9fafb;
-    border: 1px solid #d1d5db;
-    border-radius: 10px;
-    font-weight: 600;
+#createClassOverlay .class-type-select {
+    min-height: 46px;          /* comfortable touch target, same height as the name input */
+    font-size: 1rem;           /* >= 16px: no iOS Safari zoom on focus */
     line-height: 1.3;
-    cursor: pointer;
-    -webkit-user-select: none;
-    user-select: none;
-    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-#createClassOverlay .class-type-option:hover {
-    background: #f1f5f9;
-}
-#createClassOverlay .class-type-option input[type="radio"] {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    flex-shrink: 0;
-    accent-color: #2563eb;
+    color: #111827;
+    background-color: #fff;
+    text-overflow: ellipsis;
     cursor: pointer;
 }
-#createClassOverlay .class-type-option:has(input:checked) {
-    background: #e0f2ff;
-    border-color: #93c5fd;
-    box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.35);
+/* Nothing chosen yet: the placeholder reads as a hint, not a value */
+#createClassOverlay .class-type-select:invalid {
+    color: #6b7280;
 }
-#createClassOverlay .class-type-option:has(input:focus-visible) {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+#createClassOverlay .class-type-select option {
+    color: #111827;
 }
-#createClassOverlay .class-type-field.invalid .class-type-option {
-    border-color: #b91c1c;
-}
-@media (max-width: 560px) {
-    #createClassOverlay .class-type-options {
-        grid-template-columns: 1fr;
-    }
+#createClassOverlay .class-type-select option[value=""] {
+    color: #6b7280;
 }
 
 

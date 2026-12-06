@@ -147,8 +147,61 @@
     color: #3A4250;
 }
 
+/* ---------- Class type ---------- */
+
+#classOptionsOverlay .cod-section-spaced {
+    margin-top: 18px;
+}
+
+#classOptionsOverlay #classOptionsTypeSelect.cod-select {
+    display: block;
+    width: 100%;
+    height: 46px;
+    margin: 0;
+    padding: 0 42px 0 14px; /* room for the chevron */
+    border: 1px solid var(--tp-border, #DFE6EC);
+    border-radius: 12px;
+    background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 7l5 5 5-5" stroke="%23747C89" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>') no-repeat right 12px center / 20px 20px;
+    color: var(--tp-text, #080F1F);
+    font: inherit;
+    font-size: 16px; /* no iOS zoom */
+    text-overflow: ellipsis;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    box-shadow: none;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+/* No type yet (classes from before types existed): placeholder colour */
+#classOptionsOverlay #classOptionsTypeSelect.cod-select:invalid {
+    color: var(--tp-muted, #747C89);
+}
+
+#classOptionsOverlay #classOptionsTypeSelect.cod-select option {
+    color: var(--tp-text, #080F1F);
+}
+
+#classOptionsOverlay #classOptionsTypeSelect.cod-select:hover {
+    border-color: #C9D3DC;
+}
+
+#classOptionsOverlay #classOptionsTypeSelect.cod-select:focus {
+    border-color: var(--tp-green, #00A174);
+    box-shadow: var(--tp-focus-ring, 0 0 0 3px rgba(0, 161, 116, 0.32));
+}
+
+#classOptionsOverlay #classOptionsTypeSelect.cod-select:disabled {
+    background-color: #F7F9FB;
+    color: #3A4250;
+    cursor: not-allowed;
+}
+
 /* Loading: the input keeps its box (invisible), the skeleton sits on top of it */
-#classOptionsOverlay .cod-field.is-loading #classOptionsNameInput.cod-input {
+#classOptionsOverlay .cod-field.is-loading #classOptionsNameInput.cod-input,
+#classOptionsOverlay .cod-field.is-loading #classOptionsTypeSelect.cod-select {
     visibility: hidden;
 }
 

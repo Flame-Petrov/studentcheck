@@ -304,6 +304,30 @@ export async function renameClassById(classId, newName, teacherEmail) {
         handleMutationApiError('/classes', err);
     }
 }
+
+/**
+ * Change a class's type (PUT /classes with class_type only; the name stays)
+ * @param {number|string} classId - Class ID
+ * @param {'lecture'|'seminar'|'laboratory'} classType - New type
+ * @returns {Promise<{success: boolean}>} Response data
+ */
+export async function updateClassTypeById(classId, classType) {
+    if (!classId) {
+        throw new Error('classId is required');
+    }
+    if (!classType) {
+        throw new Error('classType is required');
+    }
+    try {
+        return await authJsonFetch(`${SERVER_BASE_URL + ENDPOINTS.updateClass}`, {
+            method: 'PUT',
+            body: JSON.stringify({ classId: Number(classId), class_type: classType })
+        });
+    } catch (err) {
+        handleMutationApiError('/classes', err);
+    }
+}
+
 /**
  * The teacher's archived classes, newest first.
  * @returns {Promise<Array<{id:number,name:string,archived_at:string,lessons_count:number,first_lesson_at:?string,last_lesson_at:?string,students_count:number}>>}

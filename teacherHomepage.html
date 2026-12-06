@@ -24,15 +24,15 @@
     <link rel="icon" href="images/new_main_logo.png" type="image/png">
     <!-- Reuse registration styles for class creation wizard -->
     <link rel="stylesheet" href="css/registration.css?v=1.0.0">
-    <link rel="stylesheet" href="css/teacherHomepage.css?v=2.2.0">
-    <link rel="stylesheet" href="css/teacherShell.css?v=1.8.0">
+    <link rel="stylesheet" href="css/teacherHomepage.css?v=2.3.0">
+    <link rel="stylesheet" href="css/teacherShell.css?v=1.9.0">
     <link rel="stylesheet" href="css/supportChat.css?v=2.1.0">
     <link rel="stylesheet" href="css/disciplineActionsModal.css?v=1.0.0">
     <link rel="stylesheet" href="css/billing.css?v=2.1.0">
     <link rel="stylesheet" href="css/skeleton.css?v=1.0.0">
     <link rel="stylesheet" href="css/addStudentsDialog.css?v=1.0.0">
     <link rel="stylesheet" href="css/manageStudentsDialog.css?v=1.0.0">
-    <link rel="stylesheet" href="css/classOptionsDialog.css?v=1.1.0">
+    <link rel="stylesheet" href="css/classOptionsDialog.css?v=1.2.0">
     <link rel="stylesheet" href="css/classArchive.css?v=1.0.0">
     <link rel="stylesheet" href="css/exportDialog.css?v=1.0.0">
     <link rel="stylesheet" href="css/studentDetailsDialog.css?v=1.0.0">
@@ -80,6 +80,7 @@
         <symbol id="tp-i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
         <symbol id="tp-i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
         <symbol id="tp-i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+        <symbol id="tp-i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
         <symbol id="tp-i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
     </svg>
 
@@ -123,6 +124,10 @@
                     document.querySelector('.tp-nav-item[data-view="' + view + '"]').setAttribute('aria-current', 'page');
                 })();
             </script>
+            <button class="tp-logout" id="tpLogoutBtn" type="button" data-i18n-attr="title:log_out">
+                <svg class="tp-icon tp-logout-icon" aria-hidden="true"><use href="#tp-i-logout"/></svg>
+                <span class="tp-logout-label" data-i18n="log_out">Изход</span>
+            </button>
         </div>
 
         <div class="tp-content">
@@ -237,23 +242,16 @@
                             </div>
                             <div id="createClassErrorName" class="error" role="alert" aria-live="polite"></div>
 
-                            <fieldset class="class-type-field" id="createClassTypeGroup" aria-describedby="createClassErrorType">
-                                <legend data-i18n="class_type_label">Type</legend>
-                                <div class="class-type-options" role="radiogroup">
-                                    <label class="class-type-option">
-                                        <input type="radio" name="createClassType" value="lecture" required>
-                                        <span data-i18n="class_type_lecture">Lecture</span>
-                                    </label>
-                                    <label class="class-type-option">
-                                        <input type="radio" name="createClassType" value="seminar">
-                                        <span data-i18n="class_type_seminar">Seminar exercise</span>
-                                    </label>
-                                    <label class="class-type-option">
-                                        <input type="radio" name="createClassType" value="laboratory">
-                                        <span data-i18n="class_type_laboratory">Laboratory exercise</span>
-                                    </label>
-                                </div>
-                            </fieldset>
+                            <!-- Required: the disabled empty option is the placeholder (its text comes from class_type_placeholder) -->
+                            <div class="field class-type-field">
+                                <label for="createClassTypeSelect" data-i18n="class_type_label">Type</label>
+                                <select id="createClassTypeSelect" class="class-type-select" required aria-required="true" aria-describedby="createClassErrorType">
+                                    <option value="" disabled selected>Select a class type</option>
+                                    <option value="lecture" data-i18n="class_type_lecture">Lecture</option>
+                                    <option value="seminar" data-i18n="class_type_seminar">Seminar exercise</option>
+                                    <option value="laboratory" data-i18n="class_type_laboratory">Laboratory exercise</option>
+                                </select>
+                            </div>
                             <div id="createClassErrorType" class="error" role="alert" aria-live="polite"></div>
                         </section>
 
@@ -454,6 +452,26 @@
                     </div>
                     <p class="cod-error" id="classOptionsError" role="alert" hidden></p>
                     <p class="cod-error" id="classOptionsLoadError" role="alert" hidden></p>
+                </form>
+
+                <form class="cod-section cod-section-spaced" id="classOptionsTypeForm" novalidate>
+                    <label for="classOptionsTypeSelect" id="classOptionsTypeLabel" class="cod-label">Вид на дисциплината</label>
+                    <div class="cod-row">
+                        <div class="cod-field" id="classOptionsTypeField">
+                            <!-- Classes created before types existed have none: the placeholder shows then -->
+                            <select id="classOptionsTypeSelect" class="cod-input cod-select" required aria-describedby="classOptionsTypeError">
+                                <option value="" disabled selected>Изберете вид</option>
+                                <option value="lecture" data-i18n="class_type_lecture">Лекция</option>
+                                <option value="seminar" data-i18n="class_type_seminar">Семинарно упражнение</option>
+                                <option value="laboratory" data-i18n="class_type_laboratory">Лабораторно упражнение</option>
+                            </select>
+                            <span class="sk cod-skeleton" id="classOptionsTypeSkeleton" aria-hidden="true" hidden></span>
+                        </div>
+                        <button type="submit" id="classOptionsTypeSaveBtn" class="cod-rename" disabled>
+                            <span id="classOptionsTypeSaveLabel">Запази</span>
+                        </button>
+                    </div>
+                    <p class="cod-error" id="classOptionsTypeError" role="alert" hidden></p>
                 </form>
 
                 <hr class="cod-divider">

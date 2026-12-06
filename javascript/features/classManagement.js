@@ -7,7 +7,7 @@
 
 import { getClassIdByNameFromStorage, classItemKey, removeClassFromStoredMap, getStoredClassesMap, saveClassesMap } from '../storage/classStorage.js';
 import { loadClassStudentsFromStorage, saveClassStudents } from '../storage/studentStorage.js';
-import { fetchClassStudents, fetchClasses, deleteClassById, renameClassById } from '../api/classApi.js';
+import { fetchClassStudents, fetchClasses, deleteClassById, renameClassById, updateClassTypeById } from '../api/classApi.js';
 import { invalidateArchive } from './classArchive.js';
 import {
     getCurrentClass,
@@ -21,7 +21,7 @@ import {
     setClassId
 } from '../state/appState.js';
 import { updateClassStatusUI, setClassButtonLabel } from '../ui/classUI.js';
-import { renameCachedClass, removeCachedClass, readCachedClasses } from '../data/classesStore.js';
+import { renameCachedClass, removeCachedClass, readCachedClasses, getCachedClassType, setCachedClassType } from '../data/classesStore.js';
 import { markRosterChanged } from '../data/rosterStore.js';
 import { invalidateAttendanceSummary } from '../data/attendanceSummaryStore.js';
 import { renameManageStudentsDialog } from './manageStudentsDialog.js';
@@ -43,13 +43,17 @@ import { getTeacherEmail, normalizeEmail } from '../config/api.js';
  */
 
 const NAME_MAX = 50;
+// Same values as CLASS_TYPES on the server
+const CLASS_TYPES = ['lecture', 'seminar', 'laboratory'];
 let optionsDom = null;
 let optionsSession = 0;
 const optionsState = {
     classId: null,
     original: '',     // the name on the server (what "unchanged" compares against)
+    originalType: '', // the type on the server; '' = none set yet (classes from before types)
     status: 'ready',  // ready | loading | error
-    pending: null,    // null | 'rename' | 'delete'
+    typeStatus: 'ready', // ready | loading | error (the type is looked up when not cached)
+    pending: null,    // null | 'rename' | 'type' | 'delete'
     tried: false,     // a submit was attempted (show "required" from then on)
     opener: null
 };
@@ -72,6 +76,13 @@ function bindClassOptionsDom() {
         del: overlay.querySelector('#classOptionsDeleteBtn'),
         delLabel: overlay.querySelector('#classOptionsDeleteLabel'),
         delError: overlay.querySelector('#classOptionsDeleteError'),
+        typeForm: overlay.querySelector('#classOptionsTypeForm'),
+        typeField: overlay.querySelector('#classOptionsTypeField'),
+        typeSelect: overlay.querySelector('#classOptionsTypeSelect'),
+        typeSkeleton: overlay.querySelector('#classOptionsTypeSkeleton'),
+        typeSave: overlay.querySelector('#classOptionsTypeSaveBtn'),
+        typeSaveLabel: overlay.querySelector('#classOptionsTypeSaveLabel'),
+        typeError: overlay.querySelector('#classOptionsTypeError'),
         close: overlay.querySelector('#closeClassOptionsBtn')
     };
 
@@ -94,6 +105,14 @@ function bindClassOptionsDom() {
         if (e.key !== 'Enter' || e.isComposing) return;
         e.preventDefault();
         submitRename();
+    });
+    optionsDom.typeSelect.addEventListener('change', () => {
+        setOptionsError(optionsDom.typeError, '');
+        updateClassOptionsControls();
+    });
+    optionsDom.typeForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        submitClassType();
     });
     optionsDom.del.addEventListener('click', confirmDelete);
     // Static labels are re-translated; pending labels and messages follow
@@ -131,6 +150,15 @@ function updateClassOptionsControls() {
     d.del.disabled = !ready || !!optionsState.pending || !optionsState.classId;
     d.input.readOnly = !!optionsState.pending;
 
+    const typeReady = ready && optionsState.typeStatus === 'ready';
+    const chosenType = selectedOptionsType();
+    d.typeSelect.disabled = !typeReady || !!optionsState.pending;
+    d.typeSave.disabled = !typeReady || !!optionsState.pending || !chosenType || chosenType === optionsState.originalType;
+    setButtonLabel(d.typeSaveLabel, optionsState.pending === 'type'
+        ? i18nText('cod_type_saving', 'Запазване…')
+        : i18nText('cod_type_save', 'Запази'));
+    d.typeSave.setAttribute('aria-busy', String(optionsState.pending === 'type'));
+
     setButtonLabel(d.renameLabel, optionsState.pending === 'rename'
         ? i18nText('cod_renaming', 'Преименуване…')
         : i18nText('cod_rename', 'Преименувай'));
@@ -154,12 +182,69 @@ function updateClassOptionsControls() {
     d.input.setAttribute('aria-invalid', String(!check.ok && (check.code === 'too_long' || optionsState.tried)));
 }
 
-function setLoadingField(loading) {
+function setLoadingField(loading, field = optionsDom.field, skeleton = optionsDom.skeleton) {
+    field.classList.toggle('is-loading', loading);
+    if (loading) field.setAttribute('aria-busy', 'true');
+    else field.removeAttribute('aria-busy');
+    skeleton.hidden = !loading;
+}
+
+function setTypeLoading(loading) {
+    setLoadingField(loading, optionsDom.typeField, optionsDom.typeSkeleton);
+}
+
+function normalizeClassType(value) {
+    return CLASS_TYPES.includes(value) ? value : '';
+}
+
+/** The type chosen in the dialog's dropdown, or '' for the placeholder */
+function selectedOptionsType() {
+    return normalizeClassType(optionsDom?.typeSelect?.value || '');
+}
+
+/** The server's type for the open class; a choice the user has started is kept */
+function setOriginalType(type) {
     const d = optionsDom;
-    d.field.classList.toggle('is-loading', loading);
-    if (loading) d.field.setAttribute('aria-busy', 'true');
-    else d.field.removeAttribute('aria-busy');
-    d.skeleton.hidden = !loading;
+    const editing = optionsState.typeStatus === 'ready' && selectedOptionsType() !== optionsState.originalType;
+    optionsState.originalType = normalizeClassType(type);
+    if (!editing) {
+        if (optionsState.originalType) d.typeSelect.value = optionsState.originalType;
+        else d.typeSelect.selectedIndex = 0; // placeholder: no type set yet
+    }
+}
+
+/** The class list cache did not have the type: look the class up. */
+function loadClassType(token) {
+    const d = optionsDom;
+    optionsState.typeStatus = 'loading';
+    setOptionsError(d.typeError, '');
+    setTypeLoading(true);
+    updateClassOptionsControls();
+    return fetchClasses()
+        .then(({ classes }) => {
+            if (token !== optionsSession) return;
+            const match = (Array.isArray(classes) ? classes : []).find((c) => String(c.id) === String(optionsState.classId));
+            if (!match) throw Object.assign(new Error('Class not found'), { notFound: true });
+            optionsState.typeStatus = 'ready';
+            setTypeLoading(false);
+            setOriginalType(match.class_type);
+            updateClassOptionsControls();
+        })
+        .catch((error) => {
+            if (token !== optionsSession) return;
+            console.error('[classOptions] class type load failed', error);
+            optionsState.typeStatus = 'error';
+            setTypeLoading(false);
+            updateClassOptionsControls();
+            d.typeError.replaceChildren(document.createTextNode(i18nText('cod_load_error', 'Неуспешно зареждане на дисциплината.') + ' '));
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'cod-link';
+            retry.textContent = i18nText('tp_retry', 'Опитай отново');
+            retry.addEventListener('click', () => loadClassType(optionsSession));
+            d.typeError.appendChild(retry);
+            d.typeError.hidden = false;
+        });
 }
 
 function showLoadError(message) {
@@ -198,8 +283,11 @@ function loadClassDetails(token, { name, classId }) {
             if (!match) throw Object.assign(new Error('Class not found'), { notFound: true });
             optionsState.classId = String(match.id);
             optionsState.status = 'ready';
+            optionsState.typeStatus = 'ready';
             setLoadingField(false);
+            setTypeLoading(false);
             setOriginalName(String(match.name || '').trim());
+            setOriginalType(match.class_type);
             updateClassOptionsControls();
         })
         .catch((error) => {
@@ -207,7 +295,9 @@ function loadClassDetails(token, { name, classId }) {
             console.error('[classOptions] details load failed', error);
             optionsState.status = 'error';
             setLoadingField(false);
+            setTypeLoading(false);
             optionsDom.input.value = '';
+            optionsDom.typeSelect.selectedIndex = 0;
             updateClassOptionsControls();
             showLoadError(error?.notFound
                 ? i18nText('cod_not_found', 'Дисциплината не беше намерена.')
@@ -252,14 +342,28 @@ export function openClassOptionsOverlay(className, { classId = null, opener = nu
     d.error.dataset.kind = '';
     setOptionsError(d.error, '');
     setOptionsError(d.delError, '');
+    setOptionsError(d.typeError, '');
     d.loadError.hidden = true;
+    // Fresh dialog: drop the previous class's type before reading this one's
+    optionsState.typeStatus = 'loading';
+    optionsState.originalType = '';
+    d.typeSelect.selectedIndex = 0;
 
     if (name && id) {
         optionsState.status = 'ready';
         setLoadingField(false);
-        updateClassOptionsControls();
+        const cachedType = getCachedClassType(id);
+        if (cachedType === undefined) {
+            loadClassType(token);
+        } else {
+            optionsState.typeStatus = 'ready';
+            setTypeLoading(false);
+            setOriginalType(cachedType);
+            updateClassOptionsControls();
+        }
     } else {
         d.input.value = '';
+        setTypeLoading(true);
         loadClassDetails(token, { name, classId: id });
     }
 
@@ -279,6 +383,11 @@ export function syncClassOptionsWithList() {
     const fresh = classNameFromCard(optionsState.classId);
     if (fresh && fresh !== optionsState.original) {
         setOriginalName(fresh);
+        updateClassOptionsControls();
+    }
+    const freshType = getCachedClassType(optionsState.classId);
+    if (optionsState.typeStatus === 'ready' && freshType !== undefined && normalizeClassType(freshType) !== optionsState.originalType) {
+        setOriginalType(freshType);
         updateClassOptionsControls();
     }
 }
@@ -317,7 +426,7 @@ function onClassOptionsKeydown(e) {
         return;
     }
     if (e.key !== 'Tab') return;
-    const items = Array.from(d.dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'))
+    const items = Array.from(d.dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'))
         .filter((node) => node.offsetParent !== null);
     if (!items.length) return;
     const first = items[0];
@@ -387,6 +496,52 @@ async function submitRename() {
         optionsState.pending = null;
         optionsState.original = check.name;
         closeClassOptionsOverlay();
+    }
+}
+
+/**
+ * Save the class type chosen in the dropdown. The dialog stays open (the
+ * teacher may also rename); a toast confirms.
+ */
+async function submitClassType() {
+    const d = optionsDom;
+    if (!d || optionsState.pending || optionsState.status !== 'ready' || optionsState.typeStatus !== 'ready') return;
+    const classType = selectedOptionsType();
+    if (!classType) {
+        setOptionsError(d.typeError, i18nText('err_class_type_required', 'Изберете вида на дисциплината.'));
+        return;
+    }
+    if (classType === optionsState.originalType) return;
+
+    const token = optionsSession;
+    const classId = optionsState.classId;
+    optionsState.pending = 'type';
+    setOptionsError(d.typeError, '');
+    updateClassOptionsControls();
+
+    try {
+        await updateClassTypeById(classId, classType);
+    } catch (error) {
+        if (error?.redirectingAuth) return;
+        console.error('[classOptions] class type change failed', error);
+        const message = mutationErrorMessage(error, 'cod_type_error', 'Неуспешна промяна на вида. Опитайте отново.');
+        if (token === optionsSession) {
+            optionsState.pending = null;
+            updateClassOptionsControls();
+            setOptionsError(d.typeError, message);
+        } else {
+            showClassOptionsToast(message, 'error');
+        }
+        return;
+    }
+
+    // Confirmed by the server: keep the class list cache in step
+    setCachedClassType(classId, classType);
+    showClassOptionsToast(i18nText('cod_type_saved', 'Видът на дисциплината е променен.'), 'success');
+    if (token === optionsSession) {
+        optionsState.pending = null;
+        optionsState.originalType = classType;
+        updateClassOptionsControls();
     }
 }
 
