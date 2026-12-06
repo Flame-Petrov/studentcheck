@@ -1,0 +1,13 @@
+# Store every text file with LF line endings, whatever the contributor's OS
+# (Render builds on Linux). Editors on Windows keep working: .editorconfig
+# also says LF, and Git will not convert files on checkout.
+* text=auto eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+
+# Third-party code: keep it out of diffs and language stats
+javascript/vendor/** -diff linguist-vendored
