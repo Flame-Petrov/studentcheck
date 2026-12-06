@@ -175,7 +175,7 @@ async function handleWizardNext() {
                 goToSlide(0);
             },
             null,
-            { okText: 'OK', hideCancel: true, title: 'Error' }
+            { okText: i18nText('ok_btn', 'OK'), hideCancel: true, title: i18nText('error_title', 'Error') }
         );
         return;
     }
@@ -290,7 +290,7 @@ async function submitNewClassUnguarded() {
                     goToSlide(0);
                 },
                 null,
-                { okText: 'OK', hideCancel: true, title: 'Error' }
+                { okText: i18nText('ok_btn', 'OK'), hideCancel: true, title: i18nText('error_title', 'Error') }
             );
             return;
         }

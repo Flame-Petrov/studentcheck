@@ -202,6 +202,7 @@
 #addStudentsClassOverlay .asd-filters .filter-select {
     width: 100%;
     min-width: 0;
+    max-width: none; /* the global .filter-select caps it at 22ch */
     height: 40px;
     margin: 0;
     border: 1px solid var(--tp-border, #DFE6EC);

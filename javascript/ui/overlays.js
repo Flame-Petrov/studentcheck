@@ -87,6 +87,15 @@ export function ensureOverlay(id, createFn) {
  */
 let confirmOverlay = null;
 
+/** Translate a UI string via the global i18n helper, with an English fallback */
+function tr(key, fallback) {
+    try {
+        const value = window.i18n?.t?.(key);
+        if (value && value !== key) return value;
+    } catch (_) {}
+    return fallback;
+}
+
 /**
  * Ensure confirmation overlay exists
  * @returns {HTMLElement} Confirmation overlay element
@@ -131,10 +140,10 @@ export function openConfirmOverlay(message, onConfirm, onCancel, options = {}) {
         }
     }
     const msgEl = confirmOverlay.querySelector('#confirmMessage');
-    if (msgEl) msgEl.textContent = message || 'Are you sure?';
+    if (msgEl) msgEl.textContent = message || tr('are_you_sure', 'Are you sure?');
     const titleEl = confirmOverlay.querySelector('#confirmTitle');
     if (titleEl) {
-        titleEl.textContent = options.title !== undefined ? options.title : 'Confirm';
+        titleEl.textContent = options.title !== undefined ? options.title : tr('confirm_title', 'Confirm');
     }
     const cancelBtn = confirmOverlay.querySelector('#confirmCancelBtn');
     const okBtn = confirmOverlay.querySelector('#confirmOkBtn');
@@ -150,17 +159,12 @@ export function openConfirmOverlay(message, onConfirm, onCancel, options = {}) {
         if (newCancel) {
             const hideCancel = options.hideCancel === true;
             newCancel.style.display = hideCancel ? 'none' : '';
-            if (options.cancelText !== undefined) {
-                newCancel.textContent = options.cancelText;
-            }
+            // Always set the text: the button is reused, so it would keep the last caller's label
+            newCancel.textContent = options.cancelText !== undefined ? options.cancelText : tr('cancel_btn', 'Cancel');
         }
         if (newOk) {
-            if (options.okText !== undefined) {
-                newOk.textContent = options.okText;
-            }
-            if (options.okClass) {
-                newOk.className = `role-button ${options.okClass}`;
-            }
+            newOk.textContent = options.okText !== undefined ? options.okText : tr('confirm_btn', 'Confirm');
+            newOk.className = `role-button ${options.okClass || 'danger'}`;
         }
         newCancel?.addEventListener('click', () => {
             closeConfirmOverlay();
