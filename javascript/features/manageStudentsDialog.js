@@ -526,7 +526,7 @@ function onKeydown(event) {
 function hide() {
     session += 1;
     hideStaleNote(dom.stale);
-    hideOverlay(dom.overlay, false);
+    hideOverlay(dom.overlay);
 }
 
 function restoreFocus() {
@@ -665,8 +665,7 @@ export function openManageStudentsDialog({ className, classId, restore = false, 
     hideStaleNote(dom.stale);
 
     render();
-    showOverlay(dom.overlay, false);
-    document.body.style.overflow = 'hidden';
+    showOverlay(dom.overlay);
     dom.scroll.scrollTop = remembered?.scrollTop || 0;
     if (restore) dom.add.focus({ preventScroll: true });
     // The dialog itself, not the search field: no keyboard popping up on phones

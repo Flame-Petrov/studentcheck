@@ -397,7 +397,7 @@ export function openStudentInfoOverlay(studentKey, className, { row = null, open
 
     // The roster stays mounted (search, filters, scroll kept); only hidden
     const manageOverlay = getManageStudentsOverlay();
-    if (manageOverlay) hideOverlay(manageOverlay, false);
+    if (manageOverlay) hideOverlay(manageOverlay);
 
     openStudentDetails({ student, classId, className: className || current.name, opener });
 }
@@ -406,11 +406,9 @@ export function openStudentInfoOverlay(studentKey, className, { row = null, open
 function returnToManageFromDetails({ opener, removedKey, className } = {}) {
     const manageOverlay = getManageStudentsOverlay();
     if (!manageOverlay) {
-        document.body.style.overflow = '';
         return;
     }
-    showOverlay(manageOverlay, false);
-    document.body.style.overflow = 'hidden';
+    showOverlay(manageOverlay);
     if (removedKey) {
         // The removed row goes away in place; focus stays inside the roster dialog
         renderManageStudentsForClass(className || getCurrentClass().name);
@@ -747,7 +745,7 @@ export async function openAddStudentsToClass(className, options = {}) {
 
     // The dialog shell (title, search, footer) shows at once; the list fills in
     if (overlay) {
-        showOverlay(overlay, false);
+        showOverlay(overlay);
         // Focus the dialog itself (no keyboard popping up on phones)
         overlay.querySelector('[data-role="dialog-panel"]')?.focus({ preventScroll: true });
     }
@@ -763,7 +761,7 @@ function closeAddStudentsToClass() {
     // Responses still in flight are for a dialog that is gone: ignore them
     addStudentsRequestId += 1;
     resetAddStudentsFiltersState();
-    if (overlay) hideOverlay(overlay, false);
+    if (overlay) hideOverlay(overlay);
     if (addStudentsReturnToManage) {
         addStudentsReturnToManage = false;
         const current = getCurrentClass();
@@ -771,10 +769,6 @@ function closeAddStudentsToClass() {
             openManageStudentsOverlay(current.name, { restore: true });
             return;
         }
-    }
-    const manageOverlay = getManageStudentsOverlay();
-    if (!manageOverlay || !isOverlayVisible(manageOverlay)) {
-        document.body.style.overflow = '';
     }
 }
 
@@ -1213,7 +1207,6 @@ function closeAllClassOverlays() {
     }
     if (studentInfo) hideOverlay(studentInfo);
     // Scanner has its own close function
-    document.body.style.overflow = '';
 }
 
 // Export closeAllClassOverlays for main file

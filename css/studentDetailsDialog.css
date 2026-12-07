@@ -285,8 +285,6 @@
     line-height: 1.45;
 }
 
-#studentInfoOverlay .sdd-inline-error[hidden] { display: none; }
-
 #studentInfoOverlay .sdd-link {
     margin: 0;
     padding: 0;

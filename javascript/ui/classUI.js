@@ -131,22 +131,6 @@ export function renderClassItem(name, id, classList, onClickHandler, loadStudent
     }
 }
 
-/**
- * Ensure classes container is visible
- */
-export function ensureClassesContainerVisible() {
-    const sec = document.getElementById('classesSection');
-    if (!sec) return;
-    const style = window.getComputedStyle(sec);
-    if (style.display === 'none') {
-        sec.style.display = 'flex';
-    }
-    const list = document.getElementById('classList');
-    if (list) {
-        const listStyle = window.getComputedStyle(list);
-        if (listStyle.display === 'none') list.style.display = 'flex';
-    }
-}
 
 /**
  * Get the active class name from multiple sources (button, title, or state)

@@ -261,10 +261,6 @@ body.tp-app :is(.tp-card, .tp-btn-primary, .tp-btn-secondary, .tp-nav-item, .tp-
     box-shadow: 0 10px 30px rgba(8, 15, 31, 0.08);
 }
 
-.tp-lang-menu[hidden] {
-    display: none;
-}
-
 .tp-lang-option {
     display: flex;
     align-items: center;
@@ -469,10 +465,6 @@ body.tp-app :is(.tp-card, .tp-btn-primary, .tp-btn-secondary, .tp-nav-item, .tp-
     margin: 0;
 }
 
-.tp-card-list > li[hidden] {
-    display: none;
-}
-
 .tp-card {
     position: relative;
     display: flex;
@@ -566,10 +558,6 @@ body.delete-popup-active #addClassBtn {
     font-size: 15px;
     line-height: 1.5;
     text-align: center;
-}
-
-.tp-empty[hidden] {
-    display: none;
 }
 
 /* ---------- Navigation: bottom bar (phone/tablet) ---------- */
@@ -1022,6 +1010,7 @@ html[data-view="payments"] .tp-view--payments {
 
 .tp-stats-fill {
     display: block;
+    width: var(--fill, 0%); /* set by statisticsView.js */
     height: 100%;
     border-radius: inherit;
     background: var(--tp-green);
@@ -1490,6 +1479,7 @@ html[data-view="payments"] .tp-view--payments {
 .tp-trend-fill {
     display: block;
     width: 100%;
+    height: var(--fill, 0%); /* set by statisticsView.js */
     min-height: 2px;
     border-radius: 4px 4px 0 0;
     background: var(--tp-green);
@@ -1505,6 +1495,7 @@ html[data-view="payments"] .tp-view--payments {
 
 .tp-trend-tip {
     position: absolute;
+    left: var(--tip-x, auto); /* centred over the hovered bar by statisticsView.js */
     bottom: calc(100% + 6px);
     transform: translateX(-50%);
     z-index: var(--z-raised-2);

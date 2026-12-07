@@ -192,10 +192,6 @@
     padding: 0 24px 12px;
 }
 
-#addStudentsClassOverlay .asd-filters[hidden] {
-    display: none;
-}
-
 #addStudentsClassOverlay .asd-filter-toggle[aria-expanded="true"]:hover,
 #addStudentsClassOverlay .asd-filter-toggle.has-filters:hover {
     background: #DDF3EA;
@@ -480,10 +476,6 @@
     color: #B42318;
     font-size: 14px;
     line-height: 1.45;
-}
-
-#addStudentsClassOverlay .asd-error[hidden] {
-    display: none;
 }
 
 /* Shared hover scaling off: these controls animate colour instead */

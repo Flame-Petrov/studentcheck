@@ -125,6 +125,22 @@ the `transform: none !important` opt-outs from the hover scaling. The scaling
 sits in the last layer (`motion`) so that its `!important` is the weakest one and
 those opt-outs win.
 
+### State lives in attributes, not inline styles
+
+Scripts change what is shown through attributes and let CSS do the rest:
+
+- show/hide: the `hidden` property. `[hidden] { display: none !important }`
+  sits in the `utilities` layer, so it wins over any class's `display`; a rule
+  that must show a `[hidden]` element on purpose (the boot-time view on a
+  direct link) uses its own `!important` in an earlier layer.
+- modes and states: `data-*` attributes and classes (`data-state`, `is-open`).
+- scroll lock behind a modal: pure CSS, `body:has(dialog[open])` in
+  `shared.css`; no script touches `body.style`.
+- measured or data-driven geometry (bar fills, tooltip and popup positions,
+  skeleton widths, the pending button's width): a custom property set with
+  `style.setProperty('--fill', …)` and read by the stylesheet. Never assign
+  `element.style.<property>` directly.
+
 Stacking uses the `--z-*` scale in `tokens.css`; modals do not need it because
 `<dialog>` uses the browser's top layer.
 

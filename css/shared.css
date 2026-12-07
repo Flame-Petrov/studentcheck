@@ -605,11 +605,6 @@ body[aria-busy="true"] .language-corner-display {
   to { opacity: 1; transform: translateX(0); }
 }
 
-/* Hide elements when instructed by JS */
-.finish-hidden {
-  display: none !important;
-}
-
 /* Wizard Navigation Actions */
 .actions {
   display: flex;
@@ -714,6 +709,9 @@ input.invalid, select.invalid { border-color: #dc2626 !important; background-col
 /* Pending feedback on a submit button (PendingAction in shared.js):
    the form stays visible; spinner + label inside the button. */
 [data-pending="true"] {
+  /* PendingAction (shared.js) measures the button before swapping its label for
+     the spinner. !important: it stands in for an inline style. */
+  min-width: var(--pending-min-width, auto) !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -795,10 +793,27 @@ dialog.overlay[open] {
   visibility: visible;
 }
 
+/* The page behind an open modal does not scroll. !important so that page rules
+   setting body overflow cannot undo it (it replaces an inline style). */
+body:has(dialog[open]) {
+  overflow: hidden !important;
+}
+
 /* The overlay draws its own dimmed, blurred backdrop */
 dialog.overlay::backdrop,
 dialog.tp-modal-overlay::backdrop {
   background: transparent;
+}
+
+}
+
+/* `hidden` always hides, whatever display a class rule sets. In the utilities
+   layer, so a page or component can still show a [hidden] element on purpose
+   with its own !important (an earlier layer's !important wins). */
+@layer utilities {
+
+[hidden] {
+  display: none !important;
 }
 
 }

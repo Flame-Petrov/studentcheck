@@ -248,7 +248,7 @@ function triggerDownload(job) {
         a.href = job.fileUrl;
         a.download = job.file.fileName;
         a.rel = 'noopener';
-        a.style.display = 'none';
+        a.hidden = true;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -420,8 +420,7 @@ function openDialog(job, openerEl) {
     d.live.textContent = '';
     renderDialog(job);
     if (!wasOpen) {
-        showOverlay(d.overlay, false);
-        document.body.style.overflow = 'hidden';
+        showOverlay(d.overlay);
         d.dialog.focus({ preventScroll: true });
     }
 }
@@ -433,7 +432,7 @@ function closeDialog({ restoreFocus = true } = {}) {
     }
     const job = shownJob;
     shownJob = null;
-    hideOverlay(dom.overlay, true);
+    hideOverlay(dom.overlay);
     // The file is no longer offered once the dialog is gone: release it soon
     if (job && job.status !== 'preparing') {
         clearTimeout(job.releaseTimer);

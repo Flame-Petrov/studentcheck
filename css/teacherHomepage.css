@@ -416,6 +416,8 @@
 
 .unready-delete-popup {
     position: fixed;
+    left: var(--popup-x, auto); /* set by teacherHomepage.js */
+    top: var(--popup-y, auto);
     z-index: var(--z-panel);
     background: #dc2626;
     color: #fff;
@@ -1549,5 +1551,17 @@ body.delete-popup-active #addClassBtn {
 
 
 /* Support chat styles live in css/supportChat.css (shared by all teacher pages). */
+
+/* Class creation wizard: student list and its "no match" note (classCreation.js) */
+.wizard-student-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.wizard-no-match {
+    font-style: italic;
+    color: #6b7280;
+}
 
 }

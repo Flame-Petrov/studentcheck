@@ -105,17 +105,13 @@ function goToSlide(index) {
     const finishBtn = getCreateClassFinishBtn();
     
     if (backBtn) {
-        backBtn.style.display = index === 0 ? 'none' : 'inline-block';
+        backBtn.hidden = index === 0;
         backBtn.disabled = index === 0;
     }
     
-    if (index < WIZARD_TOTAL_SLIDES - 1) {
-        if (nextBtn) nextBtn.style.display = 'inline-block';
-        if (finishBtn) finishBtn.classList.add('finish-hidden');
-    } else {
-        if (nextBtn) nextBtn.style.display = 'none';
-        if (finishBtn) finishBtn.classList.remove('finish-hidden');
-    }
+    const lastSlide = index >= WIZARD_TOTAL_SLIDES - 1;
+    if (nextBtn) nextBtn.hidden = lastSlide;
+    if (finishBtn) finishBtn.hidden = !lastSlide;
     
     const actionsContainer = document.getElementById('wizardActions');
     if (actionsContainer) {
@@ -436,9 +432,7 @@ function renderStudentsInWizard(students) {
     }
     
     const list = document.createElement('ul');
-    list.style.listStyle = 'none';
-    list.style.margin = '0';
-    list.style.padding = '0';
+    list.className = 'wizard-student-list';
     
     const wizardSelections = getWizardSelections();
     const studentIndex = new Map();
@@ -507,9 +501,9 @@ function filterStudentsWizard(query) {
     const items = container.querySelectorAll('[data-role="student-item"]');
     
     if (!q) {
-        items.forEach(li => li.style.display = '');
+        items.forEach(li => { li.hidden = false; });
         const msgEl = container.querySelector('#wizardNoMatch');
-        if (msgEl) msgEl.style.display = 'none';
+        if (msgEl) msgEl.hidden = true;
         return;
     }
     
@@ -517,7 +511,7 @@ function filterStudentsWizard(query) {
     items.forEach(li => {
         const text = li.textContent.toLowerCase();
         const matches = tokens.every(t => text.includes(t));
-        li.style.display = matches ? '' : 'none';
+        li.hidden = !matches;
     });
     
     // Show/hide "no match" message
@@ -527,14 +521,12 @@ function filterStudentsWizard(query) {
         msgEl = document.createElement('p');
         msgEl.id = 'wizardNoMatch';
         msgEl.textContent = i18nText('no_matching_students', 'No matching students.');
-        msgEl.style.display = 'none';
-        msgEl.style.fontStyle = 'italic';
-        msgEl.style.color = '#6b7280';
+        msgEl.className = 'wizard-no-match';
+        msgEl.hidden = true;
         container.appendChild(msgEl);
     }
     
-    const anyVisible = Array.from(items).some(li => li.style.display !== 'none');
-    msgEl.style.display = anyVisible ? 'none' : 'block';
+    msgEl.hidden = Array.from(items).some(li => !li.hidden);
 }
 
 /**

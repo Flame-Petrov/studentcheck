@@ -224,8 +224,6 @@
     box-shadow: 0 0 0 2px #FFFFFF;
 }
 
-.tp-action-dot[hidden] { display: none; }
-
 .tp-modal .tp-action:focus-visible,
 .tp-modal .tp-modal-close:focus-visible {
     outline: 2px solid var(--tp-green);
@@ -245,8 +243,6 @@
     font-size: 14px;
     line-height: 1.45;
 }
-
-.tp-modal-error[hidden] { display: none; }
 
 /* shared.css scales hovered buttons; these rows keep their geometry */
 body.tp-app :is(.tp-action, .tp-modal-close):not(:disabled):hover,

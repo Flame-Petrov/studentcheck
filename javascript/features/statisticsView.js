@@ -223,7 +223,7 @@ function rateFigure(rate, label) {
     bar.setAttribute('role', 'img');
     bar.setAttribute('aria-label', `${label}: ${pct(rate)}`);
     const fill = el('span', `tp-stats-fill${rate !== null && rate < LOW_ATTENDANCE_PERCENT ? ' is-low' : ''}`);
-    fill.style.width = `${rate ?? 0}%`;
+    fill.style.setProperty('--fill', `${rate ?? 0}%`);
     bar.appendChild(fill);
     figure.append(value, bar);
     return figure;
@@ -727,7 +727,7 @@ function trendSection(subject) {
         const box = button.getBoundingClientRect();
         const center = box.left + box.width / 2 - plotBox.left;
         const half = tip.offsetWidth / 2;
-        tip.style.left = `${Math.min(Math.max(center, half), plotBox.width - half)}px`;
+        tip.style.setProperty('--tip-x', `${Math.min(Math.max(center, half), plotBox.width - half)}px`);
         bars.querySelectorAll('[data-role="trend-bar"].is-active').forEach((b) => b.classList.remove('is-active'));
         button.classList.add('is-active');
     };
@@ -743,7 +743,7 @@ function trendSection(subject) {
         button.dataset.role = 'trend-bar';
         button.setAttribute('aria-label', describe(p));
         const fill = el('span', `tp-trend-fill${p.rate < LOW_ATTENDANCE_PERCENT ? ' is-low' : ''}${p.rate === 0 ? ' is-zero' : ''}`);
-        fill.style.height = `${p.rate}%`;
+        fill.style.setProperty('--fill', `${p.rate}%`);
         button.appendChild(fill);
         button.addEventListener('pointerenter', () => showTip(button, p));
         button.addEventListener('focus', () => showTip(button, p));

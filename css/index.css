@@ -61,10 +61,6 @@ form .field:first-child {
     line-height: 1.4;
 }
 
-.login-notice[hidden] {
-    display: none;
-}
-
 /* Ensure error message spacing consistent */
 #error-message.error { 
     margin-top: -6px; 

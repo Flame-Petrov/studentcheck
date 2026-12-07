@@ -17,7 +17,7 @@ import { el } from './dom.js';
 export function progressBar(stats, large = false) {
     const bar = el('span', `sp-bar${large ? ' sp-bar-lg' : ''}${stats.low ? ' is-low' : ''}`);
     const fill = el('span', 'sp-bar-fill');
-    fill.style.width = `${stats.hasData ? stats.ratio : 0}%`;
+    fill.style.setProperty('--fill', `${stats.hasData ? stats.ratio : 0}%`);
     bar.appendChild(fill);
     return bar;
 }

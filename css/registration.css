@@ -221,4 +221,7 @@ body[aria-busy="true"] .navbar-logo {
   pointer-events: none;
 }
 
+/* Wizard progress (registration.js sets --progress) */
+.progress-bar { width: var(--progress, 0%); }
+
 }

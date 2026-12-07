@@ -59,8 +59,10 @@ html[data-classes-archive] #archiveLink {
     visibility: hidden;
 }
 
+/* Shown before the script runs on a direct #archive link. !important to beat
+   the global [hidden] rule (utilities layer; see docs/ARCHITECTURE.md). */
 html[data-classes-archive] #archiveView[hidden] {
-    display: block; /* shown before the script runs on a direct #archive link */
+    display: block !important;
 }
 
 /* ---------- The archive ---------- */
@@ -91,10 +93,6 @@ html[data-classes-archive] #archiveView[hidden] {
     margin: 0;
     padding: 0;
     list-style: none;
-}
-
-.arc-list[hidden] {
-    display: none;
 }
 
 .arc-item {
@@ -284,10 +282,6 @@ body.tp-app :is(.arc-btn, .tp-archive-link):not(:disabled):active {
     font-size: 14px;
     line-height: 1.4;
     text-align: left;
-}
-
-#restoreNameOverlay .rnd-error[hidden] {
-    display: none;
 }
 
 #restoreNameOverlay .rnd-actions {

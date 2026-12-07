@@ -579,7 +579,7 @@ function closeDetails({ toParent = true, removedKey = null } = {}) {
     if (!state.open) return;
     session += 1;
     state.open = false;
-    hideOverlay(dom.overlay, false);
+    hideOverlay(dom.overlay);
     const opener = state.opener;
     state.opener = null;
     if (toParent) deps.returnToParent({ opener, removedKey, className: state.className });
@@ -685,8 +685,7 @@ export function openStudentDetails({ student, classId, className, opener = null 
     if (needsIdentity(state.student)) state.identityStatus = 'loading';
     renderAll();
 
-    showOverlay(d.overlay, false);
-    document.body.style.overflow = 'hidden';
+    showOverlay(d.overlay);
     d.dialog.focus({ preventScroll: true });
 
     if (state.identityStatus === 'loading') loadIdentity(token);

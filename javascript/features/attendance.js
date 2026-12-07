@@ -546,7 +546,7 @@ export async function openCloseScannerConfirm(className, onClosed) {
                 attendanceSessionIds.delete(String(className).trim());
                 const attendanceOverlay = getOverlay('attendanceOverlay');
                 if (attendanceOverlay && isOverlayVisible(attendanceOverlay)) {
-                    hideOverlay(attendanceOverlay, false);
+                    hideOverlay(attendanceOverlay);
                 }
 
                 // Close scanner with guaranteed cleanup
@@ -563,8 +563,6 @@ export async function openCloseScannerConfirm(className, onClosed) {
                     });
                 } catch (e) {
                     logError('closeScannerConfirm', e, { className, action: 'closeScanner' });
-                    // Ensure body scroll is restored even if scanner close fails
-                    document.body.style.overflow = '';
                     // Still call onClosed if provided
                     if (onClosed) {
                         try {
@@ -579,7 +577,6 @@ export async function openCloseScannerConfirm(className, onClosed) {
                 emitSaveState('failed');
                 logError('closeScannerConfirm', e, { className, action: 'unexpected error' });
                 // Ensure overlays close and state is restored
-                document.body.style.overflow = '';
                 if (onClosed) {
                     try {
                         onClosed();
@@ -611,7 +608,7 @@ export async function closeScannerDiscard(className, onClosed) {
         clearStudentTimestamps();
         const attendanceOverlay = getOverlay('attendanceOverlay');
         if (isOverlayVisible(attendanceOverlay)) {
-            hideOverlay(attendanceOverlay, false);
+            hideOverlay(attendanceOverlay);
         }
         await closeScanner(() => {
             if (onClosed) {
@@ -620,7 +617,6 @@ export async function closeScannerDiscard(className, onClosed) {
         });
     } catch (e) {
         logError('closeScannerDiscard', e, { className, action: 'closeScanner' });
-        document.body.style.overflow = '';
         if (onClosed) {
             try { onClosed(); } catch (callbackErr) { logError('closeScannerDiscard', callbackErr, { className, action: 'onClosed callback' }); }
         }

@@ -213,10 +213,6 @@
     border-radius: 12px;
 }
 
-#classOptionsOverlay .cod-skeleton[hidden] {
-    display: none;
-}
-
 #classOptionsOverlay .cod-rename,
 #classOptionsOverlay .cod-delete {
     display: inline-flex;
@@ -269,10 +265,6 @@
     color: #B42318;
     font-size: 14px;
     line-height: 1.45;
-}
-
-#classOptionsOverlay .cod-error[hidden] {
-    display: none;
 }
 
 #classOptionsOverlay .cod-link {

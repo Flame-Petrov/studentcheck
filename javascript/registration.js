@@ -230,7 +230,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
     // Activate current slide; hide others
     slides.forEach((sl,i)=> sl.classList.toggle('active', i===step));
         const progress = ((step + 1) / TOTAL_STEPS) * 100;
-        progressBar.style.width = progress + '%';
+        progressBar.style.setProperty('--progress', progress + '%');
 
         // Create Back button only when needed (steps > 0) to avoid first-paint flicker.
         if (step === 0) {
@@ -245,13 +245,9 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
                 dynamicBackBtn.textContent = 'Back';
             }
         }
-        if (step < TOTAL_STEPS - 1) {
-            nextBtn.style.display = 'inline-block';
-            finishBtn.classList.add('finish-hidden');
-        } else {
-            nextBtn.style.display = 'none';
-            finishBtn.classList.remove('finish-hidden');
-        }
+        const lastStep = step >= TOTAL_STEPS - 1;
+        nextBtn.hidden = lastStep;
+        finishBtn.hidden = !lastStep;
         // On first slide align the lone Continue button to the right
         if (actions) {
             if (step === 0) actions.classList.add('single-right');
@@ -361,13 +357,13 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
             } else {
                 errorSlide4.textContent = message;
             }
-            errorSlide4.style.display = 'block';
+            errorSlide4.hidden = false;
             return false;
         }
         facultyNumber.value = normalized; // commit normalized value
         if (contactErrorActivated) {
             clearError(errorSlide4);
-            errorSlide4.style.display = 'none';
+            errorSlide4.hidden = true;
         }
         return true;
     }
@@ -423,7 +419,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
 
             if (!response.ok) {
                 setError(errorSlide4, 'err_email_verify');
-                errorSlide4.style.display = 'block';
+                errorSlide4.hidden = false;
                 contactErrorActivated = true;
                 return false;
             }
@@ -435,7 +431,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
                 email.classList.add('invalid');
                 contactErrorActivated = true;
                 setError(errorSlide4, 'err_email_exists');
-                errorSlide4.style.display = 'block';
+                errorSlide4.hidden = false;
                 return false;
             }
 
@@ -479,7 +475,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
 
             if (!response.ok) {
                 setError(errorSlide4, 'err_faculty_verify');
-                errorSlide4.style.display = 'block';
+                errorSlide4.hidden = false;
                 contactErrorActivated = true;
                 return false;
             }
@@ -491,7 +487,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
                 facultyNumber.classList.add('invalid');
                 contactErrorActivated = true;
                 setError(errorSlide4, 'err_faculty_exists');
-                errorSlide4.style.display = 'block';
+                errorSlide4.hidden = false;
                 return false;
             }
 
@@ -511,7 +507,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         const currentEmail = email.value.trim();
         if (lastDuplicateEmail) {
             if (currentEmail === lastDuplicateEmail) {
-                errorSlide4.style.display = 'block';
+                errorSlide4.hidden = false;
                 return;
             } else {
                 email.classList.remove('invalid');
@@ -522,7 +518,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         const currentFaculty = facultyNumber.value.trim().replace(/\s+/g,'');
         if (lastDuplicateFaculty) {
             if (currentFaculty === lastDuplicateFaculty) {
-                errorSlide4.style.display = 'block';
+                errorSlide4.hidden = false;
                 return;
             } else {
                 facultyNumber.classList.remove('invalid');
@@ -537,14 +533,14 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
         setInvalid(facultyNumber, state.facultyInvalid);
         if (valid) {
             clearError(errorSlide4);
-            errorSlide4.style.display = 'none';
+            errorSlide4.hidden = true;
         } else {
             if (key) {
                 setError(errorSlide4, key);
             } else {
                 errorSlide4.textContent = message;
             }
-            errorSlide4.style.display = 'block';
+            errorSlide4.hidden = false;
         }
     }
 
@@ -696,7 +692,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
                     facultyNumber.classList.add('invalid');
                     contactErrorActivated = true;
                     setError(errorSlide4, 'err_faculty_exists');
-                    errorSlide4.style.display = 'block';
+                    errorSlide4.hidden = false;
                     step = 3;
                     updateUI();
                     return;
@@ -707,7 +703,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
                     email.classList.add('invalid');
                     contactErrorActivated = true;
                     setError(errorSlide4, 'err_email_exists');
-                    errorSlide4.style.display = 'block';
+                    errorSlide4.hidden = false;
                     step = 3; // ensure email slide visible
                     updateUI();
                     // Avoid auto-focus to prevent mobile keyboard opening unexpectedly
@@ -720,7 +716,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
                     facultyNumber.classList.add('invalid');
                     errorSlide4.textContent = serverMsg;
                     errorSlide4.removeAttribute('data-i18n-error-key');
-                    errorSlide4.style.display = 'block';
+                    errorSlide4.hidden = false;
                     step = 3;
                     updateUI();
                     return;
@@ -748,7 +744,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
                     facultyNumber.classList.add('invalid');
                     contactErrorActivated = true;
                     setError(errorSlide4, 'err_faculty_exists');
-                    errorSlide4.style.display = 'block';
+                    errorSlide4.hidden = false;
                     step = 3; updateUI();
                 } else if (/duplicate|exists|already/i.test(data.message || '')) {
                     // Prepare duplicate state BEFORE updating UI so live validator preserves the message
@@ -756,7 +752,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
                     email.classList.add('invalid');
                     contactErrorActivated = true;
                     setError(errorSlide4, 'err_email_exists');
-                    errorSlide4.style.display = 'block';
+                    errorSlide4.hidden = false;
                     step = 3; updateUI();
                     // Avoid auto-focus to prevent mobile keyboard opening unexpectedly
                 } else {
@@ -809,7 +805,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
     });
 
     // Hide contact error initially until user attempts to Continue.
-    if (errorSlide4) errorSlide4.style.display = 'none';
+    if (errorSlide4) errorSlide4.hidden = true;
     updateLevelOptionsForFaculty(selectFaculty.value);
     resetSpecializations();
     updateUI();

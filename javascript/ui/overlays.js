@@ -62,53 +62,34 @@ export function getOverlay(id) {
 }
 
 /**
- * Show an overlay (set visibility to visible)
+ * Open an overlay <dialog> as a modal. The page behind stops scrolling through
+ * CSS (`body:has(dialog[open])` in shared.css), so callers never lock it.
  * @param {HTMLElement|string} overlay - Overlay element or ID
- * @param {boolean} hideBodyOverflow - Whether to hide body overflow (default: true)
  */
-export function showOverlay(overlay, hideBodyOverflow = true) {
+export function showOverlay(overlay) {
     const element = typeof overlay === 'string' ? getOverlay(overlay) : overlay;
-    if (element) {
-        if (isDialog(element)) {
-            routeCloseRequests(element);
-            if (!element.open) element.showModal();
-        } else {
-            element.style.visibility = 'visible';
-        }
-        if (hideBodyOverflow) {
-            document.body.style.overflow = 'hidden';
-        }
-    }
+    if (!isDialog(element)) return;
+    routeCloseRequests(element);
+    if (!element.open) element.showModal();
 }
 
 /**
- * Hide an overlay (set visibility to hidden)
+ * Close an overlay <dialog>
  * @param {HTMLElement|string} overlay - Overlay element or ID
- * @param {boolean} restoreBodyOverflow - Whether to restore body overflow (default: true)
  */
-export function hideOverlay(overlay, restoreBodyOverflow = true) {
+export function hideOverlay(overlay) {
     const element = typeof overlay === 'string' ? getOverlay(overlay) : overlay;
-    if (element) {
-        if (isDialog(element)) {
-            if (element.open) element.close();
-        } else {
-            element.style.visibility = 'hidden';
-        }
-        if (restoreBodyOverflow) {
-            document.body.style.overflow = '';
-        }
-    }
+    if (isDialog(element) && element.open) element.close();
 }
 
 /**
  * Check if overlay is visible
  * @param {HTMLElement|string} overlay - Overlay element or ID
- * @returns {boolean} True if visible
+ * @returns {boolean} True if open
  */
 export function isOverlayVisible(overlay) {
     const element = typeof overlay === 'string' ? getOverlay(overlay) : overlay;
-    if (!element) return false;
-    return isDialog(element) ? element.open : element.style.visibility === 'visible';
+    return isDialog(element) && element.open;
 }
 
 /**
@@ -207,7 +188,7 @@ export function openConfirmOverlay(message, onConfirm, onCancel, options = {}) {
         newOk = confirmOverlay.querySelector('#confirmOkBtn');
         if (newCancel) {
             const hideCancel = options.hideCancel === true;
-            newCancel.style.display = hideCancel ? 'none' : '';
+            newCancel.hidden = !!hideCancel;
             // Always set the text: the button is reused, so it would keep the last caller's label
             newCancel.textContent = options.cancelText !== undefined ? options.cancelText : tr('cancel_btn', 'Cancel');
         }
@@ -244,7 +225,7 @@ export function openConfirmOverlay(message, onConfirm, onCancel, options = {}) {
     };
     cleanup();
     wire();
-    showOverlay(confirmOverlay, false);
+    showOverlay(confirmOverlay);
     // Escape = Cancel. Handled here and stopped, so the dialog underneath
     // (e.g. the class options the confirm was opened from) stays open.
     if (confirmEscapeHandler) confirmOverlay.removeEventListener('keydown', confirmEscapeHandler);
@@ -274,7 +255,7 @@ export function openConfirmOverlay(message, onConfirm, onCancel, options = {}) {
  */
 export function closeConfirmOverlay() {
     if (!confirmOverlay) return;
-    hideOverlay(confirmOverlay, false);
+    hideOverlay(confirmOverlay);
     if (confirmEscapeHandler) {
         confirmOverlay.removeEventListener('keydown', confirmEscapeHandler);
         confirmEscapeHandler = null;

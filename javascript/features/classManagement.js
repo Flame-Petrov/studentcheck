@@ -369,8 +369,7 @@ export function openClassOptionsOverlay(className, { classId = null, opener = nu
         loadClassDetails(token, { name, classId: id });
     }
 
-    showOverlay(d.overlay, false);
-    document.body.style.overflow = 'hidden';
+    showOverlay(d.overlay);
     // The dialog itself, not the input: no keyboard popping up on phones
     d.dialog.focus({ preventScroll: true });
 }
@@ -401,12 +400,8 @@ export function closeClassOptionsOverlay({ restoreFocus = true } = {}) {
     // Responses still in flight belong to a dialog that is gone
     optionsSession += 1;
     if (optionsDom) {
-        hideOverlay(optionsDom.overlay, false);
+        hideOverlay(optionsDom.overlay);
         optionsState.pending = null;
-    }
-    const readyPopupOverlay = getOverlay('readyClassPopupOverlay');
-    if (!readyPopupOverlay || !isOverlayVisible(readyPopupOverlay)) {
-        document.body.style.overflow = '';
     }
     if (restoreFocus) {
         const target = optionsState.opener;
@@ -852,5 +847,4 @@ function closeAllClassOverlays() {
         // Scanner has its own close function that handles cleanup
         // This will be handled by the scanner module
     }
-    document.body.style.overflow = '';
 }

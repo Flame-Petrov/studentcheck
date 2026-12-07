@@ -80,7 +80,8 @@
     spinner.setAttribute('aria-hidden', 'true');
     const original = Array.from(button.childNodes);
     const width = button.getBoundingClientRect().width;
-    button.style.minWidth = width ? `${Math.ceil(width)}px` : '';
+    // Keep the button's width while the label is swapped for the spinner
+    if (width) button.style.setProperty('--pending-min-width', `${Math.ceil(width)}px`);
     button.replaceChildren(spinner, label);
     button.disabled = true;
     button.dataset.pending = 'true';
@@ -113,7 +114,7 @@
       button.replaceChildren(...original);
       delete button.dataset.pending;
       button.removeAttribute('aria-busy');
-      button.style.minWidth = '';
+      button.style.removeProperty('--pending-min-width');
       if (!keepDisabled) button.disabled = false;
     }
     current = null;
@@ -1616,7 +1617,7 @@
     function syncLogoutVisibility() {
       if (!logoutBtn || !logoutRow) return;
       const visible = hasActiveProfileSession();
-      logoutRow.style.display = visible ? 'grid' : 'none';
+      logoutRow.hidden = !visible;
       logoutBtn.setAttribute('aria-hidden', visible ? 'false' : 'true');
       logoutBtn.tabIndex = visible ? 0 : -1;
     }
@@ -1798,7 +1799,7 @@
     }
     const isBillingPage = window.location.pathname.toLowerCase().includes('billing.html')
       || document.body.dataset.role === 'teacher-app';
-    btn.style.display = (hasTeacherSession() && !isBillingPage) ? 'flex' : 'none';
+    btn.hidden = !(hasTeacherSession() && !isBillingPage);
   }
 
   function init() {

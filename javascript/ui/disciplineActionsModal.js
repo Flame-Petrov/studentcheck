@@ -165,11 +165,10 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
         if (!state.open) return;
         state.open = false;
         root.classList.remove('is-open');
-        document.body.style.overflow = '';
 
         const finish = () => {
             state.internalHide = true;
-            hideOverlay(root, false);
+            hideOverlay(root);
             state.internalHide = false;
         };
         if (immediate) finish();

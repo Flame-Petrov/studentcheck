@@ -206,7 +206,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     deletePopup.className = 'unready-delete-popup';
     deletePopup.type = 'button';
     deletePopup.textContent = i18nText('delete_class_btn', 'Delete class');
-    deletePopup.style.display = 'none';
+    deletePopup.hidden = true;
     document.body.appendChild(deletePopup);
 
     let deletePopupClassName = '';
@@ -214,28 +214,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     let suppressNextClick = false;
 
     function isDeletePopupVisible() {
-        return deletePopup.style.display !== 'none';
+        return !deletePopup.hidden;
     }
 
     function hideDeletePopup() {
-        deletePopup.style.display = 'none';
+        deletePopup.hidden = true;
         deletePopupClassName = '';
         document.body.classList.remove('delete-popup-active');
     }
 
     function showDeletePopup(x, y, className) {
         deletePopupClassName = className;
-        deletePopup.style.display = 'block';
+        deletePopup.hidden = false;
         document.body.classList.add('delete-popup-active');
-        deletePopup.style.left = `${x}px`;
-        deletePopup.style.top = `${y}px`;
+        deletePopup.style.setProperty('--popup-x', `${x}px`);
+        deletePopup.style.setProperty('--popup-y', `${y}px`);
         const rect = deletePopup.getBoundingClientRect();
         const maxLeft = window.innerWidth - rect.width - 8;
         const maxTop = window.innerHeight - rect.height - 8;
         const left = Math.max(8, Math.min(x, maxLeft));
         const top = Math.max(8, Math.min(y, maxTop));
-        deletePopup.style.left = `${left}px`;
-        deletePopup.style.top = `${top}px`;
+        deletePopup.style.setProperty('--popup-x', `${left}px`);
+        deletePopup.style.setProperty('--popup-y', `${top}px`);
     }
 
     deletePopup.addEventListener('click', async (e) => {
@@ -381,13 +381,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (attendanceOverlay) {
-            showOverlay(attendanceOverlay, false);
+            showOverlay(attendanceOverlay);
         }
     }
 
     function closeAttendanceOverlay() {
         if (attendanceOverlay) {
-            hideOverlay(attendanceOverlay, false);
+            hideOverlay(attendanceOverlay);
         }
     }
 

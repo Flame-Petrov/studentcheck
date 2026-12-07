@@ -62,7 +62,7 @@ function showError(msg) {
     const errorMessage = document.getElementById('error-message');
     if (!errorMessage) return;
     errorMessage.textContent = msg;
-    errorMessage.style.removeProperty('display');
+    errorMessage.hidden = false;
     errorMessage.classList.remove('show');
     void errorMessage.offsetWidth; // Force reflow
     errorMessage.classList.add('show');

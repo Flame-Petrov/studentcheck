@@ -39,10 +39,6 @@ body.student-app {
   transform: none !important;
 }
 
-.student-app [hidden] {
-  display: none !important;
-}
-
 .student-app :focus-visible {
   outline: none;
   box-shadow: var(--sp-focus);
@@ -366,6 +362,7 @@ body.student-app {
 .sp-bar-fill {
   position: absolute;
   inset: 0 auto 0 0;
+  width: var(--fill, 0%); /* set by ui/studentUI.js */
   border-radius: inherit;
   background: var(--sp-blue);
 }
@@ -799,7 +796,7 @@ body.student-app {
 }
 
 /* Requested view before the page script runs (set by an inline head script,
-   removed by the router). Must beat `.student-app [hidden] { display: none !important }`. */
+   removed by the router). Must beat the global `[hidden] { display: none !important }`. */
 html[data-sp-boot="profile"] .student-app .sp-view[data-view="profile"][hidden],
 html[data-sp-boot="courses"] .student-app .sp-view[data-view="courses"][hidden] {
   display: block !important;
