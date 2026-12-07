@@ -56,7 +56,12 @@ for (const viewport of VIEWPORTS) {
                         for (const pseudo of [null, '::before', '::after']) {
                             const cs = getComputedStyle(el, pseudo);
                             if (pseudo && (cs.content === 'none' || cs.content === 'normal')) continue;
-                            lines.push(`${pathOf(el)}${pseudo || ''} ${props.map((p) => `${p}=${cs.getPropertyValue(p)}`).join(';')}`);
+                            // Margins come from Typed OM (computed value, e.g. "auto"):
+                            // getComputedStyle reports an auto margin as its used value
+                            // or as 0px depending on Chromium's layout cache.
+                            const typed = pseudo ? null : el.computedStyleMap();
+                            const value = (p) => (typed && p.startsWith('margin-') ? String(typed.get(p)) : cs.getPropertyValue(p));
+                            lines.push(`${pathOf(el)}${pseudo || ''} ${props.map((p) => `${p}=${value(p)}`).join(';')}`);
                         }
                     }
                     return lines.join('\n');
