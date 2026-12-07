@@ -24,7 +24,7 @@ export function initTeacherShell({ onNavigate, onIntent } = {}) {
 
     initLanguageSelect(document.getElementById('tpLang'));
 
-    const links = Array.from(document.querySelectorAll('.tp-nav-item[data-view]'));
+    const links = Array.from(document.querySelectorAll('[data-role="nav-item"][data-view]'));
     links.forEach((link) => {
         link.addEventListener('click', (e) => {
             // Let the browser handle new tab / new window / download

@@ -56,6 +56,7 @@ export function showLoadError(container, message, onRetry) {
     endBusy(container);
     const box = document.createElement('div');
     box.className = 'sk-error';
+    box.dataset.role = 'load-error';
     box.setAttribute('role', 'alert');
     const text = document.createElement('span');
     text.textContent = message || t('tp_load_error', 'Неуспешно зареждане.');

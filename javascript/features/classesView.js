@@ -45,7 +45,7 @@ function sync(classes) {
     if (!list) return;
 
     if (!rendered) {
-        list.querySelectorAll('.tp-skel-item, .sk-error').forEach((n) => n.remove());
+        list.querySelectorAll('[data-role="class-skeleton"], [data-role="load-error"]').forEach((n) => n.remove());
         endBusy(list);
         els.status?.remove();
         els.status = null;
@@ -55,12 +55,12 @@ function sync(classes) {
     const wanted = new Set(classes.map((c) => c.id));
 
     // Remove deleted classes first so surviving cards rarely need to move
-    list.querySelectorAll('.newClassBtn[data-class-id]').forEach((btn) => {
+    list.querySelectorAll('[data-role="class-card"][data-class-id]').forEach((btn) => {
         if (!wanted.has(btn.dataset.classId)) btn.closest('li')?.remove();
     });
 
     const byId = new Map();
-    list.querySelectorAll('.newClassBtn[data-class-id]').forEach((btn) => {
+    list.querySelectorAll('[data-role="class-card"][data-class-id]').forEach((btn) => {
         byId.set(btn.dataset.classId, btn.closest('li'));
     });
 
@@ -71,7 +71,7 @@ function sync(classes) {
             renderClassItem(cls.name, cls.id, list, options.onOpen, null);
             li = list.lastElementChild;
         } else {
-            const btn = li.querySelector('.newClassBtn');
+            const btn = li.querySelector('[data-role="class-card"]');
             if (btn && btn.dataset.className !== cls.name) setClassButtonLabel(btn, cls.name);
         }
         const at = list.children[index];
@@ -95,6 +95,7 @@ function restoreSkeleton() {
     ['46%', '34%', '28%', '52%'].forEach((w) => {
         const li = document.createElement('li');
         li.className = 'tp-skel-item';
+        li.dataset.role = 'class-skeleton';
         li.setAttribute('aria-hidden', 'true');
         li.innerHTML = `<div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:${w}"></span><span class="sk tp-skel-chevron"></span></div>`;
         list.appendChild(li);
@@ -141,7 +142,7 @@ export function loadClasses({ force = false } = {}) {
     if (!force && rendered && isFresh(readCache(key), CLASSES_MAX_AGE_MS)) return Promise.resolve();
     if (loading && !force) return loading;
 
-    if (!rendered && els.list && !els.list.querySelector('.tp-skel-item')) {
+    if (!rendered && els.list && !els.list.querySelector('[data-role="class-skeleton"]')) {
         // Retry after an error: put the skeleton cards back while loading
         restoreSkeleton();
     }

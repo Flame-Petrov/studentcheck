@@ -29,7 +29,7 @@
             <div class="slider">
             <div class="slides-track" id="slidesTrack">
                     <!-- Slide 1 -->
-                    <section class="slide active" aria-label="Names">
+                    <section class="slide active" data-role="slide" aria-label="Names">
                         <div class="field">
                             <label for="firstName">First name</label>
                             <input id="firstName" name="firstName" type="text" autocomplete="given-name" required />
@@ -46,7 +46,7 @@
                     </section>
 
                     <!-- Slide 2 -->
-                    <section class="slide" aria-label="Specialization">
+                    <section class="slide" data-role="slide" aria-label="Specialization">
 
                         <div class="field">
                             <label for="faculty">Faculty</label>
@@ -100,7 +100,7 @@
                     </section>
 
                     <!-- Slide 3 -->
-                    <section class="slide" aria-label="Group and Course">
+                    <section class="slide" data-role="slide" aria-label="Group and Course">
                         <div class="field">
                             <label for="group">Group</label>
                             <select id="group" name="group" required aria-required="true">
@@ -143,7 +143,7 @@
                     </section>
 
                     <!-- Slide 4 -->
-                     <section class="slide" aria-label="Email and Faculty Number">
+                     <section class="slide" data-role="slide" aria-label="Email and Faculty Number">
                         <div class="field">
                             <label for="email">Email</label>
                             <input id="email" name="email" type="email" inputmode="email" autocomplete="email" required />
@@ -157,21 +157,21 @@
 
 
                     <!-- Slide 5 -->
-                    <section class="slide" aria-label="Security">
+                    <section class="slide" data-role="slide" aria-label="Security">
                         <div class="field">
                             <label for="password">Password</label>
-                            <div class="password-wrapper">
+                            <div class="password-wrapper" data-role="password-field">
                                 <input id="password" name="password" type="password" autocomplete="new-password" required />
-                                <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false">
+                                <button type="button" class="toggle-password" data-action="toggle-password" aria-label="Show password" aria-pressed="false">
                                     <img src="icons/show.svg" alt="Show password" />
                                 </button>
                             </div>
                         </div>
                         <div class="field">
                             <label for="repeatPassword">Repeat password</label>
-                            <div class="password-wrapper">
+                            <div class="password-wrapper" data-role="password-field">
                                 <input id="repeatPassword" name="repeatPassword" type="password" autocomplete="new-password" required />
-                                <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false">
+                                <button type="button" class="toggle-password" data-action="toggle-password" aria-label="Show password" aria-pressed="false">
                                     <img src="icons/show.svg" alt="Show password" />
                                 </button>
                             </div>
@@ -186,7 +186,7 @@
                 </div>
             </div>
 
-            <div class="actions">
+            <div class="actions" data-role="form-actions">
                 <div>
                     <button type="button" id="nextBtn" class="btn btn-primary">Continue</button>
                       <button type="button" id="finishBtn" class="btn btn-primary finish-hidden">Finish</button>

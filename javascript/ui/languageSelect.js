@@ -34,9 +34,9 @@ export function initLanguageSelect(root) {
     if (!root || root.dataset.bound === 'true') return;
     root.dataset.bound = 'true';
 
-    const button = root.querySelector('.tp-lang-btn');
+    const button = root.querySelector('[data-action="toggle-language-menu"]');
     const menu = root.querySelector('[role="menu"]');
-    const codeEl = root.querySelector('.tp-lang-code');
+    const codeEl = root.querySelector('[data-role="language-code"]');
     if (!button || !menu) return;
     const items = () => Array.from(menu.querySelectorAll('[role="menuitemradio"]'));
 

@@ -7,7 +7,7 @@ window.addEventListener('load', function () {
         var bg = (document.documentElement.lang || 'bg') === 'bg';
         region.removeAttribute('aria-busy');
         document.getElementById('profileLoadingStatus').textContent = '';
-        region.querySelectorAll('.sp-skeleton').forEach(function (s) { s.parentNode.textContent = '—'; });
+        region.querySelectorAll('[data-role="skeleton"]').forEach(function (s) { s.parentNode.textContent = '—'; });
         var box = document.getElementById('profileError');
         box.className = 'sp-state';
         box.setAttribute('role', 'alert');

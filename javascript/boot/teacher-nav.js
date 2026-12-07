@@ -3,6 +3,6 @@
 (function () {
     var view = document.documentElement.getAttribute('data-view');
     if (!view || view === 'classes') return;
-    document.querySelector('.tp-nav-item[data-view="classes"]').removeAttribute('aria-current');
-    document.querySelector('.tp-nav-item[data-view="' + view + '"]').setAttribute('aria-current', 'page');
+    document.querySelector('[data-role="nav-item"][data-view="classes"]').removeAttribute('aria-current');
+    document.querySelector('[data-role="nav-item"][data-view="' + view + '"]').setAttribute('aria-current', 'page');
 })();

@@ -51,8 +51,8 @@ export function actionRowHTML({ id, icon: iconId, label, primary = false, chevro
                     ${icon(iconId, 'tp-action-glyph')}
                     ${icon('tp-i-loader', 'tp-action-spinner')}
                 </span>
-                <span class="tp-action-label">${label}</span>
-                ${key === 'scanner' ? `<span class="tp-action-dot" hidden aria-hidden="true"></span><span class="tp-visually-hidden tp-action-dot-text" hidden></span>` : ''}
+                <span class="tp-action-label" data-role="action-label">${label}</span>
+                ${key === 'scanner' ? `<span class="tp-action-dot" data-role="draft-dot" hidden aria-hidden="true"></span><span class="tp-visually-hidden tp-action-dot-text" data-role="draft-dot-text" hidden></span>` : ''}
                 ${chevron ? icon('tp-i-chevron-right', 'tp-action-chevron') : ''}
             </button>
         </li>`;
@@ -69,7 +69,7 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
     root.classList.add('tp-modal-overlay');
     root.classList.remove('overlay');
     root.innerHTML = `
-        <div class="tp-modal" role="dialog" aria-modal="true" aria-labelledby="readyClassTitle" tabindex="-1">
+        <div class="tp-modal" data-role="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="readyClassTitle" tabindex="-1">
             <!-- Outside the scroll area: always reachable, even with a long title on a short screen -->
             <button type="button" class="tp-modal-close" id="closeReadyPopupBtn" aria-label="Затвори">
                 ${icon('tp-i-close', 'tp-modal-close-icon')}
@@ -79,16 +79,16 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
                 <ul class="tp-action-list" role="list">
                     ${ACTIONS.map(actionRowHTML).join('')}
                 </ul>
-                <p class="tp-modal-error" role="alert" hidden></p>
-                <p class="tp-visually-hidden tp-modal-live" aria-live="polite"></p>
+                <p class="tp-modal-error" data-role="modal-error" role="alert" hidden></p>
+                <p class="tp-visually-hidden tp-modal-live" data-role="modal-live" aria-live="polite"></p>
             </div>
         </div>`;
 
-    const panel = root.querySelector('.tp-modal');
+    const panel = root.querySelector('[data-role="dialog-panel"]');
     const titleEl = root.querySelector('#readyClassTitle');
     const closeBtn = root.querySelector('#closeReadyPopupBtn');
-    const errorEl = root.querySelector('.tp-modal-error');
-    const liveEl = root.querySelector('.tp-modal-live');
+    const errorEl = root.querySelector('[data-role="modal-error"]');
+    const liveEl = root.querySelector('[data-role="modal-live"]');
     const rows = Object.fromEntries(ACTIONS.map((a) => [a.key, root.querySelector(`#${a.id}`)]));
 
     const state = { open: false, discipline: null, opener: null, internalHide: false, hideTimer: null };
@@ -122,11 +122,11 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
 
     function syncLabels() {
         ACTIONS.forEach((a) => {
-            const label = rows[a.key]?.querySelector('.tp-action-label');
+            const label = rows[a.key]?.querySelector('[data-role="action-label"]');
             if (label) label.textContent = t(a.i18n, a.label);
         });
         closeBtn.setAttribute('aria-label', t('close', 'Затвори'));
-        const dotText = rows.scanner?.querySelector('.tp-action-dot-text');
+        const dotText = rows.scanner?.querySelector('[data-role="draft-dot-text"]');
         if (dotText) dotText.textContent = t('tp_scanner_draft', 'има незапазено сканиране');
     }
 
@@ -260,7 +260,7 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
 
     root.addEventListener('click', (e) => {
         if (e.target === root) { close(); return; }          // backdrop
-        const row = e.target.closest('.tp-action');
+        const row = e.target.closest('[data-action]');
         if (row && panel.contains(row)) run(row.dataset.action);
     });
     closeBtn.addEventListener('click', () => close());
@@ -304,7 +304,7 @@ export function createDisciplineActionsModal({ root, onManageStudents, onStartSc
         },
         /** Red dot on "Стартирай скенер" while an unsaved scan draft exists. */
         setScannerDraft(hasDraft) {
-            rows.scanner?.querySelectorAll('.tp-action-dot, .tp-action-dot-text').forEach((n) => { n.hidden = !hasDraft; });
+            rows.scanner?.querySelectorAll('[data-role="draft-dot"], [data-role="draft-dot-text"]').forEach((n) => { n.hidden = !hasDraft; });
         },
     };
 }

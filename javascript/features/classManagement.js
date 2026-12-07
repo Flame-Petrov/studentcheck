@@ -66,7 +66,7 @@ function bindClassOptionsDom() {
     if (!overlay) return null;
     optionsDom = {
         overlay,
-        dialog: overlay.querySelector('.cod-dialog'),
+        dialog: overlay.querySelector('[data-role="dialog-panel"]'),
         form: overlay.querySelector('#classOptionsRenameForm'),
         field: overlay.querySelector('#classOptionsField'),
         input: overlay.querySelector('#classOptionsNameInput'),
@@ -309,7 +309,7 @@ function loadClassDetails(token, { name, classId }) {
 
 function classNameFromCard(classId) {
     if (!classId) return '';
-    const card = document.querySelector(`.newClassBtn[data-class-id="${CSS.escape(String(classId))}"]`);
+    const card = document.querySelector(`[data-role="class-card"][data-class-id="${CSS.escape(String(classId))}"]`);
     return card ? String(getRawClassNameFromButton(card) || card.dataset.className || '').trim() : '';
 }
 
@@ -673,7 +673,7 @@ export function renameClass(oldName, newName) {
     }
     
     // Update UI: button, titles, currentClassName, datasets
-    const btn = Array.from(document.querySelectorAll('.newClassBtn')).find(b => {
+    const btn = Array.from(document.querySelectorAll('[data-role="class-card"]')).find(b => {
         const btnName = (b.dataset.className || b.dataset.originalLabel || b.textContent || '')
             .replace(/✓\s*Ready/g, '')
             .trim();
@@ -798,13 +798,13 @@ function removeDeletedClassLocally(n, classId) {
     } catch (_) {}
     
     // Remove button from UI
-    let btn = Array.from(document.querySelectorAll('.newClassBtn')).find(b => {
+    let btn = Array.from(document.querySelectorAll('[data-role="class-card"]')).find(b => {
         const btnName = (b.dataset.className || b.dataset.originalLabel || b.textContent || '')
             .replace(/✓\s*Ready/g, '')
             .trim();
         return btnName === n;
     });
-    if (!btn && classId) btn = document.querySelector(`.newClassBtn[data-class-id="${CSS.escape(String(classId))}"]`);
+    if (!btn && classId) btn = document.querySelector(`[data-role="class-card"][data-class-id="${CSS.escape(String(classId))}"]`);
     if (btn) {
         const li = btn.closest('li');
         if (li) li.remove();

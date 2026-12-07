@@ -515,6 +515,7 @@ function renderCurrentDetail() {
 function backButton() {
     const button = el('button', 'tp-back');
     button.type = 'button';
+    button.dataset.action = 'go-back';
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     icon.setAttribute('class', 'tp-icon tp-back-icon');
     icon.setAttribute('aria-hidden', 'true');
@@ -673,6 +674,7 @@ function trendSection(subject) {
     [['week', t('tp_stats_weeks', 'Седмици')], ['month', t('tp_stats_months', 'Месеци')]].forEach(([unit, label]) => {
         const button = el('button', 'tp-seg-btn', label);
         button.type = 'button';
+        button.dataset.role = 'trend-unit';
         button.setAttribute('aria-pressed', String(trendUnit === unit));
         button.addEventListener('click', () => {
             if (trendUnit === unit) return;
@@ -680,7 +682,7 @@ function trendSection(subject) {
             writePref(TREND_UNIT_KEY, unit);
             const fresh = trendSection(subject);
             section.replaceWith(fresh);
-            fresh.querySelector(`.tp-seg-btn[aria-pressed="true"]`)?.focus({ preventScroll: true });
+            fresh.querySelector('[data-role="trend-unit"][aria-pressed="true"]')?.focus({ preventScroll: true });
         });
         seg.appendChild(button);
     });
@@ -726,18 +728,19 @@ function trendSection(subject) {
         const center = box.left + box.width / 2 - plotBox.left;
         const half = tip.offsetWidth / 2;
         tip.style.left = `${Math.min(Math.max(center, half), plotBox.width - half)}px`;
-        bars.querySelectorAll('.tp-trend-bar.is-active').forEach((b) => b.classList.remove('is-active'));
+        bars.querySelectorAll('[data-role="trend-bar"].is-active').forEach((b) => b.classList.remove('is-active'));
         button.classList.add('is-active');
     };
     const hideTip = () => {
         tip.hidden = true;
-        bars.querySelectorAll('.tp-trend-bar.is-active').forEach((b) => b.classList.remove('is-active'));
+        bars.querySelectorAll('[data-role="trend-bar"].is-active').forEach((b) => b.classList.remove('is-active'));
     };
 
     points.forEach((p) => {
         const li = el('li', 'tp-trend-item');
         const button = el('button', 'tp-trend-bar');
         button.type = 'button';
+        button.dataset.role = 'trend-bar';
         button.setAttribute('aria-label', describe(p));
         const fill = el('span', `tp-trend-fill${p.rate < LOW_ATTENDANCE_PERCENT ? ' is-low' : ''}${p.rate === 0 ? ' is-zero' : ''}`);
         fill.style.height = `${p.rate}%`;
@@ -1317,7 +1320,7 @@ function syncRoute({ focus = false } = {}) {
             const row = !goingBack ? null : previous.kind === 'lesson'
                 ? els.detail.querySelector(`a[data-lesson-id="${CSS.escape(String(previous.lessonId))}"]`)
                 : els.detail.querySelector(`a[data-student-id="${CSS.escape(String(previous.id))}"]`);
-            (row || document.getElementById(HEADING_ID[next.kind]) || els.detail.querySelector('.tp-back'))
+            (row || document.getElementById(HEADING_ID[next.kind]) || els.detail.querySelector('[data-action="go-back"]'))
                 ?.focus({ preventScroll: true });
         }
         return;

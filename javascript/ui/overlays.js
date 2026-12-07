@@ -156,7 +156,7 @@ export function ensureConfirmOverlay() {
     confirmOverlay.setAttribute('aria-labelledby', 'confirmTitle');
     confirmOverlay.setAttribute('aria-describedby', 'confirmMessage');
     confirmOverlay.innerHTML = `
-        <div class="confirm-popup">
+        <div class="confirm-popup" data-role="dialog-panel">
             <h3 id="confirmTitle" class="confirm-title">Confirm</h3>
             <p id="confirmMessage" class="confirm-message"></p>
             <div class="confirm-actions">
@@ -177,7 +177,7 @@ export function ensureConfirmOverlay() {
 export function openConfirmOverlay(message, onConfirm, onCancel, options = {}) {
     options = options || {};
     ensureConfirmOverlay();
-    const popupEl = confirmOverlay.querySelector('.confirm-popup');
+    const popupEl = confirmOverlay.querySelector('[data-role="dialog-panel"]');
     if (popupEl) {
         if (popupEl.dataset.dynamicPopupClass) {
             popupEl.classList.remove(popupEl.dataset.dynamicPopupClass);

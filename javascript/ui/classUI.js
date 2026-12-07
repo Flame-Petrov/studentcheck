@@ -15,7 +15,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
  * Fill a class card button with its title and chevron, and keep the name
  * datasets in sync. The only place a class card's visible label is written,
  * so creation and rename both keep the card structure intact.
- * @param {HTMLElement} btn - Class card button (.newClassBtn)
+ * @param {HTMLElement} btn - Class card button ([data-role="class-card"])
  * @param {string} name - Class name
  */
 export function setClassButtonLabel(btn, name) {
@@ -24,10 +24,11 @@ export function setClassButtonLabel(btn, name) {
     btn.dataset.className = label;
     btn.dataset.originalLabel = label;
 
-    let title = btn.querySelector('.tp-card-title');
+    let title = btn.querySelector('[data-role="class-card-title"]');
     if (!title) {
         btn.replaceChildren();
         title = el('span', 'tp-card-title');
+        title.dataset.role = 'class-card-title';
         const chevron = document.createElementNS(SVG_NS, 'svg');
         chevron.setAttribute('class', 'tp-icon tp-card-chevron');
         chevron.setAttribute('aria-hidden', 'true');
@@ -105,6 +106,7 @@ export function renderClassItem(name, id, classList, onClickHandler, loadStudent
     const li = el('li', 'tp-card-item');
     const btn = el('button', 'newClassBtn tp-card');
     btn.type = 'button';
+    btn.dataset.role = 'class-card';
     btn.setAttribute('aria-haspopup', 'dialog');
 
     setClassButtonLabel(btn, name);

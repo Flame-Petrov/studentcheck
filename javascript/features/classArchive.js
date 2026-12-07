@@ -79,7 +79,7 @@ function bind() {
     dom.empty = document.getElementById('archiveEmpty');
     dom.name = {
         overlay: document.getElementById('restoreNameOverlay'),
-        dialog: document.querySelector('#restoreNameOverlay .rnd-dialog'),
+        dialog: document.querySelector('#restoreNameOverlay [data-role="dialog-panel"]'),
         text: document.getElementById('restoreNameText'),
         form: document.getElementById('restoreNameForm'),
         input: document.getElementById('restoreNameInput'),
@@ -189,6 +189,7 @@ function lessonsText(item) {
 
 function itemRow(item) {
     const li = el('li', 'arc-item');
+    li.dataset.role = 'archive-item';
     li.dataset.classId = String(item.id);
     const main = el('div', 'arc-main');
     const nameId = `arcName-${item.id}`;
@@ -225,7 +226,7 @@ function render() {
     if (!dom.region) return;
     // Keyboard focus survives a re-render (same row, same button)
     const active = document.activeElement;
-    const focusRow = active && dom.list?.contains(active) ? active.closest('.arc-item')?.dataset.classId : null;
+    const focusRow = active && dom.list?.contains(active) ? active.closest('[data-role="archive-item"]')?.dataset.classId : null;
     const focusAction = focusRow ? active.dataset.action : null;
 
     dom.empty.hidden = true;
@@ -247,7 +248,7 @@ function render() {
     dom.empty.hidden = state.items.length > 0;
     dom.list.replaceChildren(...state.items.map(itemRow));
     if (focusRow) {
-        const row = dom.list.querySelector(`.arc-item[data-class-id="${CSS.escape(focusRow)}"]`);
+        const row = dom.list.querySelector(`[data-role="archive-item"][data-class-id="${CSS.escape(focusRow)}"]`);
         const target = row?.querySelector(`[data-action="${focusAction}"]`);
         if (target && !target.disabled) target.focus({ preventScroll: true });
     }
@@ -265,7 +266,7 @@ function removeItem(id, action) {
     state.pending.delete(Number(id));
     render();
     const next = state.items[index] || state.items[index - 1];
-    const target = next ? dom.list.querySelector(`.arc-item[data-class-id="${CSS.escape(String(next.id))}"] [data-action="${action}"]`) : null;
+    const target = next ? dom.list.querySelector(`[data-role="archive-item"][data-class-id="${CSS.escape(String(next.id))}"] [data-action="${action}"]`) : null;
     (target || dom.title)?.focus({ preventScroll: true });
 }
 
@@ -285,7 +286,7 @@ function errorText(error, fallbackKey, fallback) {
 function onListClick(event) {
     const button = event.target.closest('button[data-action]');
     if (!button || button.disabled) return;
-    const id = button.closest('.arc-item')?.dataset.classId;
+    const id = button.closest('[data-role="archive-item"]')?.dataset.classId;
     const item = itemById(id);
     if (!item || state.pending.has(item.id)) return;
     if (button.dataset.action === 'restore') restore(item, undefined, button);
@@ -362,7 +363,7 @@ function closeNameDialog({ restoreFocus = true } = {}) {
     nameDialog.item = null;
     nameDialog.pending = false;
     if (!restoreFocus) return;
-    const row = item ? dom.list.querySelector(`.arc-item[data-class-id="${CSS.escape(String(item.id))}"] [data-action="restore"]`) : null;
+    const row = item ? dom.list.querySelector(`[data-role="archive-item"][data-class-id="${CSS.escape(String(item.id))}"] [data-action="restore"]`) : null;
     (row || nameDialog.opener || dom.title)?.focus({ preventScroll: true });
 }
 
@@ -470,7 +471,7 @@ async function performDelete(item) {
         console.error('[archive] delete failed', error);
         setPending(item.id, null);
         uiToast(errorText(error, 'arc_delete_error', 'Неуспешно изтриване. Опитайте отново.'), { tone: 'error', size: 'wide', duration: 2200, replace: true });
-        dom.list.querySelector(`.arc-item[data-class-id="${CSS.escape(String(item.id))}"] [data-action="delete"]`)?.focus({ preventScroll: true });
+        dom.list.querySelector(`[data-role="archive-item"][data-class-id="${CSS.escape(String(item.id))}"] [data-action="delete"]`)?.focus({ preventScroll: true });
         return;
     }
     removeItem(item.id, 'delete');

@@ -78,7 +78,7 @@ function bindDom() {
     const q = (s) => overlay.querySelector(s);
     dom = {
         overlay,
-        dialog: q('.sdd-dialog'),
+        dialog: q('[data-role="dialog-panel"]'),
         identity: q('#studentDetailsIdentity'),
         name: q('#studentDetailsName'),
         fn: q('#studentDetailsFn'),
@@ -116,7 +116,7 @@ function bindDom() {
 // ---------- rendering ----------
 
 function setField(dd, value, { pending, emptyText }) {
-    const valueEl = dd.querySelector('.sdd-value');
+    const valueEl = dd.querySelector('[data-role="field-value"]');
     dd.classList.toggle('is-pending', pending);
     dd.classList.toggle('is-empty', !pending && !value);
     const text = pending ? '' : (value || emptyText);
@@ -317,6 +317,7 @@ function historySkeleton() {
     [[2, '38%'], [1, '46%']].forEach(([rows, w]) => {
         const section = document.createElement('div');
         section.className = 'ahd-group ahd-group--skel';
+        section.dataset.role = 'history-skeleton';
         section.setAttribute('aria-hidden', 'true');
         const marker = document.createElement('span');
         marker.className = 'ahd-marker';
@@ -344,16 +345,16 @@ function renderHistory() {
     const countEl = dom.histCount;
     if (records === null) {
         countEl.classList.toggle('is-pending', state.historyStatus === 'loading');
-        countEl.querySelector('.ahd-count-text').textContent = '';
+        countEl.querySelector('[data-role="count-text"]').textContent = '';
     } else {
         countEl.classList.remove('is-pending');
-        countEl.querySelector('.ahd-count-text').textContent =
+        countEl.querySelector('[data-role="count-text"]').textContent =
             plural(records.length, 'ahd_records_one', '{n} запис за присъствие', 'ahd_records_many', '{n} записа за присъствие');
     }
 
     if (records === null && state.historyStatus === 'loading') {
         list.setAttribute('aria-busy', 'true');
-        if (!list.querySelector('.ahd-group--skel')) list.replaceChildren(historySkeleton());
+        if (!list.querySelector('[data-role="history-skeleton"]')) list.replaceChildren(historySkeleton());
         return;
     }
     list.removeAttribute('aria-busy');

@@ -97,7 +97,7 @@ function goToSlide(index) {
     const slideTrack = getCreateClassSlideTrack();
     if (!slideTrack) return;
     
-    const slides = Array.from(slideTrack.querySelectorAll('.slide'));
+    const slides = Array.from(slideTrack.querySelectorAll('[data-role="slide"]'));
     slides.forEach(sl => sl.classList.toggle('active', Number(sl.dataset.index) === index));
     
     const backBtn = getCreateClassBackBtn();
@@ -212,7 +212,7 @@ async function isClassNameTaken(name, teacherEmail) {
     } catch (_) {}
 
     // Check current DOM list
-    const buttons = Array.from(document.querySelectorAll('.newClassBtn'));
+    const buttons = Array.from(document.querySelectorAll('[data-role="class-card"]'));
     for (const btn of buttons) {
         const btnName = (btn.dataset.className || btn.dataset.originalLabel || btn.textContent || '')
             .replace(/✓\s*Ready/g, '')
@@ -376,7 +376,7 @@ async function submitNewClassUnguarded() {
         }
         
         // Update button UI
-        const btn = Array.from(document.querySelectorAll('.newClassBtn')).find(b => {
+        const btn = Array.from(document.querySelectorAll('[data-role="class-card"]')).find(b => {
             const btnName = (b.dataset.className || b.dataset.originalLabel || b.textContent || '').trim();
             return btnName === className;
         });
@@ -446,6 +446,7 @@ function renderStudentsInWizard(students) {
     students.forEach((s, idx) => {
         const li = document.createElement('li');
         li.className = 'list-item';
+        li.dataset.role = 'student-item';
         const splitNames = (window.Students?.splitNames || (() => ({ fullName: '' })))(s);
         const facultyNumber = resolveStudentFacultyNumber(s);
         const studentId = facultyNumber || splitNames.fullName || `wizard_${idx}`;
@@ -503,7 +504,7 @@ function filterStudentsWizard(query) {
     if (!container) return;
     
     const q = (query || '').trim().toLowerCase();
-    const items = container.querySelectorAll('li.list-item');
+    const items = container.querySelectorAll('[data-role="student-item"]');
     
     if (!q) {
         items.forEach(li => li.style.display = '');

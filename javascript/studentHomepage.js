@@ -292,7 +292,7 @@ function routeKey(route) {
 }
 
 function isTwoColumn() {
-	const listCol = document.querySelector('.sp-course-list-col');
+	const listCol = document.querySelector('[data-role="course-list-col"]');
 	const detail = document.getElementById('courseDetail');
 	if (!listCol || !detail) return false;
 	return getComputedStyle(listCol).display !== 'none' && getComputedStyle(detail).display !== 'none';
@@ -304,10 +304,10 @@ function applyRoute(route, { focus = false, load = true } = {}) {
 	// The inline head script picked the first view; from now on the router does
 	document.documentElement.removeAttribute('data-sp-boot');
 
-	document.querySelectorAll('.sp-view').forEach((view) => {
+	document.querySelectorAll('[data-role="view"]').forEach((view) => {
 		view.hidden = view.dataset.view !== route.view;
 	});
-	document.querySelectorAll('.sp-tab').forEach((tab) => {
+	document.querySelectorAll('[data-role="tab"]').forEach((tab) => {
 		if (tab.dataset.route === route.view) tab.setAttribute('aria-current', 'page');
 		else tab.removeAttribute('aria-current');
 	});
@@ -342,7 +342,7 @@ function applyRoute(route, { focus = false, load = true } = {}) {
 			} else if (route.courseId === null && wasDetail) {
 				// Back to the overview: restore where the student was in the list
 				window.scrollTo(0, state.listScrollY);
-				document.querySelector(`.sp-course[data-course-id="${state.selectedId}"]`)?.focus({ preventScroll: true });
+				document.querySelector(`[data-role="course"][data-course-id="${state.selectedId}"]`)?.focus({ preventScroll: true });
 				return;
 			}
 		}
@@ -350,7 +350,7 @@ function applyRoute(route, { focus = false, load = true } = {}) {
 
 	if (focus && (!previous || previous.view !== route.view)) {
 		window.scrollTo(0, 0);
-		document.querySelector(`.sp-view[data-view="${route.view}"] .sp-title`)?.focus({ preventScroll: true });
+		document.querySelector(`[data-role="view"][data-view="${route.view}"] [data-role="view-title"]`)?.focus({ preventScroll: true });
 	}
 }
 
@@ -383,7 +383,7 @@ const retryAction = (onClick) => retryButton(t('sp_retry', 'Try again'), onClick
 const signInAction = () => signInLink(t('log_in', 'Log in'));
 
 function updateCourseSelection() {
-	document.querySelectorAll('.sp-course').forEach((btn) => {
+	document.querySelectorAll('[data-role="course"]').forEach((btn) => {
 		if (Number(btn.dataset.courseId) === state.selectedId) btn.setAttribute('aria-current', 'true');
 		else btn.removeAttribute('aria-current');
 	});
@@ -403,7 +403,7 @@ function renderCourses({ force = false } = {}) {
 	}
 	state.listRenderKey = renderKey;
 
-	const focusedCourseId = document.activeElement?.closest?.('.sp-course')?.dataset.courseId || null;
+	const focusedCourseId = document.activeElement?.closest?.('[data-role="course"]')?.dataset.courseId || null;
 	list.replaceChildren();
 	status.replaceChildren();
 	const ready = state.coursesStatus === 'ready' && state.courses.length > 0;
@@ -446,6 +446,7 @@ function renderCourses({ force = false } = {}) {
 		const li = el('li');
 		const btn = el('button', 'sp-course');
 		btn.type = 'button';
+		btn.dataset.role = 'course';
 		btn.dataset.courseId = String(course.id);
 		if (course.id === state.selectedId) btn.setAttribute('aria-current', 'true');
 
@@ -467,7 +468,7 @@ function renderCourses({ force = false } = {}) {
 		fragment.appendChild(li);
 	});
 	list.appendChild(fragment);
-	if (focusedCourseId) list.querySelector(`.sp-course[data-course-id="${focusedCourseId}"]`)?.focus({ preventScroll: true });
+	if (focusedCourseId) list.querySelector(`[data-role="course"][data-course-id="${focusedCourseId}"]`)?.focus({ preventScroll: true });
 	if (force || state.detailRenderedId !== state.selectedId) renderDetail();
 }
 

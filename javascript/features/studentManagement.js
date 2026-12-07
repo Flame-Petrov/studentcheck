@@ -414,11 +414,11 @@ function returnToManageFromDetails({ opener, removedKey, className } = {}) {
     if (removedKey) {
         // The removed row goes away in place; focus stays inside the roster dialog
         renderManageStudentsForClass(className || getCurrentClass().name);
-        manageOverlay.querySelector('.msd-dialog')?.focus({ preventScroll: true });
+        manageOverlay.querySelector('[data-role="dialog-panel"]')?.focus({ preventScroll: true });
         return;
     }
     if (opener && opener.isConnected) opener.focus({ preventScroll: true });
-    else manageOverlay.querySelector('.msd-dialog')?.focus({ preventScroll: true });
+    else manageOverlay.querySelector('[data-role="dialog-panel"]')?.focus({ preventScroll: true });
 }
 
 /**
@@ -749,7 +749,7 @@ export async function openAddStudentsToClass(className, options = {}) {
     if (overlay) {
         showOverlay(overlay, false);
         // Focus the dialog itself (no keyboard popping up on phones)
-        overlay.querySelector('.asd-dialog')?.focus({ preventScroll: true });
+        overlay.querySelector('[data-role="dialog-panel"]')?.focus({ preventScroll: true });
     }
 
     await loadAddStudents(className);
@@ -902,6 +902,7 @@ function renderAddStudentsRows(listEl, students, existingSet, { filtered = false
     students.forEach((student, idx) => {
         const li = document.createElement('li');
         li.className = 'list-item';
+        li.dataset.role = 'student-item';
         const facultyKey = normalizeStudentKey(getStudentFacultyNumber(student));
         const studentKey = getStudentPrimaryKey(student);
 
@@ -1176,7 +1177,7 @@ async function submitAddStudents(className) {
 
     // Ensure class marked ready
     setClassReady(className, true);
-    const btn = Array.from(document.querySelectorAll('.newClassBtn')).find(b => {
+    const btn = Array.from(document.querySelectorAll('[data-role="class-card"]')).find(b => {
         const btnName = (b.dataset.className || b.dataset.originalLabel || b.textContent || '').trim();
         return btnName === className;
     });

@@ -40,16 +40,16 @@
                     </div>
                     <div class="field">
                         <label for="password" id="passwordLabel">Password</label>
-                        <div class="password-wrapper">
+                        <div class="password-wrapper" data-role="password-field">
                             <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
-                            <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false">
+                            <button type="button" class="toggle-password" data-action="toggle-password" aria-label="Show password" aria-pressed="false">
                                 <img src="icons/show.svg" alt="Show password" />
                             </button>
                         </div>
                     </div>
                     <p id="login-notice" class="login-notice" role="status" hidden></p>
                     <p id="error-message" class="error" role="alert" aria-live="polite" style="display:none"></p>
-                    <div class="actions">
+                    <div class="actions" data-role="form-actions">
                         <button type="submit" id="loginSubmitBtn" class="btn btn-primary">Log in</button>
                     </div>
                 </div>

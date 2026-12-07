@@ -184,9 +184,9 @@ identifierEl?.addEventListener('blur', () => prefetchHomeFor(identifierEl.value.
 passwordEl?.addEventListener('focus', () => prefetchHomeFor(identifierEl?.value.trim()));
 
 // Password reveal/hide toggle
-document.querySelectorAll('.password-wrapper').forEach(wrapper => {
+document.querySelectorAll('[data-role="password-field"]').forEach(wrapper => {
     const input = wrapper.querySelector('input[type="password"], input[type="text"]');
-    const btn = wrapper.querySelector('.toggle-password');
+    const btn = wrapper.querySelector('[data-action="toggle-password"]');
     if (!input || !btn) return;
     const img = btn.querySelector('img');
     const setState = (show) => {

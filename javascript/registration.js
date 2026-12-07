@@ -10,7 +10,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
     let backBtn = null;
     const nextBtn = document.getElementById('nextBtn');
     const finishBtn = document.getElementById('finishBtn');
-    const actions = document.querySelector('.actions'); // container for navigation buttons
+    const actions = document.querySelector('[data-role="form-actions"]'); // container for navigation buttons
 
     const firstName = document.getElementById('firstName');
     const middleName = document.getElementById('middleName');
@@ -156,7 +156,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
 
     // Loading overlay handled by shared LoadingOverlay utility
 
-    const slides = Array.from(track.querySelectorAll('.slide'));
+    const slides = Array.from(track.querySelectorAll('[data-role="slide"]'));
     const TOTAL_STEPS = slides.length; // derive dynamically
     let step = 0;
 
@@ -820,7 +820,7 @@ import { SERVER_BASE_URL, ENDPOINTS } from './config/api.js';
     (function(){
         const pwInput = document.getElementById('password');
         const repeatInput = document.getElementById('repeatPassword');
-        const pwBtns = document.querySelectorAll('.password-wrapper .toggle-password');
+        const pwBtns = document.querySelectorAll('[data-role="password-field"] [data-action="toggle-password"]');
         if (!pwInput || !repeatInput || pwBtns.length === 0) return;
         
         const setState = (show) => {

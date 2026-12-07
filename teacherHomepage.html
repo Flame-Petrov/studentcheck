@@ -78,7 +78,7 @@
     <link rel="modulepreload" href="javascript/utils/prefetch.js">
     <!-- modulepreload:end -->
 </head>
-<body class="tp-app">
+<body class="tp-app" data-role="teacher-app">
 
     <!-- Shared teacher frame (static so it paints before any JavaScript);
          javascript/ui/teacherShell.js only wires it up. -->
@@ -119,19 +119,19 @@
             </div>
             <nav class="tp-nav" id="tpNav" aria-label="Основна навигация">
                 <ul class="tp-nav-list">
-                    <li><a class="tp-nav-item" href="teacherHomepage.html" data-view="classes" aria-current="page">
+                    <li><a class="tp-nav-item" data-role="nav-item" href="teacherHomepage.html" data-view="classes" aria-current="page">
                         <svg class="tp-icon tp-nav-icon" aria-hidden="true"><use href="#tp-i-cap"/></svg>
                         <span class="tp-nav-label" id="tpNavClasses">Дисциплини</span>
                     </a></li>
-                    <li><a class="tp-nav-item" href="teacherHomepage.html#statistics" data-view="statistics">
+                    <li><a class="tp-nav-item" data-role="nav-item" href="teacherHomepage.html#statistics" data-view="statistics">
                         <svg class="tp-icon tp-nav-icon" aria-hidden="true"><use href="#tp-i-chart"/></svg>
                         <span class="tp-nav-label" id="tpNavStatistics">Статистика</span>
                     </a></li>
-                    <li><a class="tp-nav-item" href="teacherHomepage.html#payments" data-view="payments">
+                    <li><a class="tp-nav-item" data-role="nav-item" href="teacherHomepage.html#payments" data-view="payments">
                         <svg class="tp-icon tp-nav-icon" aria-hidden="true"><use href="#tp-i-currency"/></svg>
                         <span class="tp-nav-label" id="tpNavPayments">Плащания</span>
                     </a></li>
-                    <li><a class="tp-nav-item" href="teacherHomepage.html#chat" data-view="chat">
+                    <li><a class="tp-nav-item" data-role="nav-item" href="teacherHomepage.html#chat" data-view="chat">
                         <svg class="tp-icon tp-nav-icon" aria-hidden="true"><use href="#tp-i-chat"/></svg>
                         <span class="tp-nav-label" id="tpNavChat">Чат</span>
                     </a></li>
@@ -147,9 +147,9 @@
         <div class="tp-content">
             <div class="tp-topbar" id="tpTopbar">
                 <div class="tp-lang" id="tpLang">
-                    <button class="tp-lang-btn" id="tpLangBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="tpLangMenu">
+                    <button class="tp-lang-btn" data-action="toggle-language-menu" id="tpLangBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="tpLangMenu">
                         <svg class="tp-icon tp-lang-globe" aria-hidden="true"><use href="#tp-i-globe"/></svg>
-                        <span class="tp-lang-code" id="tpLangCode">BG</span>
+                        <span class="tp-lang-code" data-role="language-code" id="tpLangCode">BG</span>
                         <svg class="tp-icon tp-lang-chevron" aria-hidden="true"><use href="#tp-i-chevron-down"/></svg>
                     </button>
                     <ul class="tp-lang-menu" id="tpLangMenu" role="menu" aria-labelledby="tpLangBtn" hidden>
@@ -249,7 +249,7 @@
                 <div class="slider">
                     <div class="slides-track" id="createClassSlidesTrack">
 
-                        <section class="slide" data-index="0" aria-label="Class Name">
+                        <section class="slide" data-role="slide" data-index="0" aria-label="Class Name">
                             <div class="field">
                                 <label for="createClassNameInput">Name</label>
                                 <input id="createClassNameInput" type="text" required />
@@ -269,7 +269,7 @@
                             <div id="createClassErrorType" class="error" role="alert" aria-live="polite"></div>
                         </section>
 
-                        <section class="slide" data-index="1" aria-label="Select Students">
+                        <section class="slide" data-role="slide" data-index="1" aria-label="Select Students">
                             <div class="top-section-search-bar-reset-filters">
                                 <input id="createClassSearchInput" type="text" placeholder="Search students..." aria-label="Search students" />
                                 <button type="button" id="createClassFilterBtn" class="reset-filters-button" aria-label="Toggle filters">Filter</button>
@@ -323,7 +323,7 @@
                     </div>
                 </div>
 
-                <div class="actions" id="createClassActions">
+                <div class="actions" data-role="form-actions" id="createClassActions">
                     <button type="button" id="createClassBackBtn" class="btn btn-secondary" disabled>Back</button>
                     
                     <div class="actions-right">
@@ -344,7 +344,7 @@
              headings, footer) and skeleton rows are static so they show at once;
              javascript/features/manageStudentsDialog.js fills the table. -->
         <dialog class="overlay" id="manageStudentsOverlay" aria-labelledby="manageStudentsTitle" aria-describedby="manageStudentsClassName">
-            <div class="msd-dialog" tabindex="-1">
+            <div class="msd-dialog" data-role="dialog-panel" tabindex="-1">
                 <div class="msd-header">
                     <div class="msd-heading">
                         <h2 id="manageStudentsTitle" class="msd-title">Управление на студенти</h2>
@@ -444,7 +444,7 @@
         <!-- Class options dialog. Static shell so it shows at once, filled from
              the class list's state (javascript/features/classManagement.js). -->
         <dialog class="overlay" id="classOptionsOverlay" aria-labelledby="classOptionsTitle">
-            <div class="cod-dialog" tabindex="-1">
+            <div class="cod-dialog" data-role="dialog-panel" tabindex="-1">
                 <div class="cod-header">
                     <h2 id="classOptionsTitle" class="cod-title">Опции на дисциплината</h2>
                     <button type="button" id="closeClassOptionsBtn" class="cod-close" aria-label="Затвори">
@@ -505,7 +505,7 @@
 
         <!-- Restore from the archive when an active class already has the name -->
         <dialog class="overlay" id="restoreNameOverlay" aria-labelledby="restoreNameTitle" aria-describedby="restoreNameText">
-            <div class="rnd-dialog">
+            <div class="rnd-dialog" data-role="dialog-panel">
                 <h2 class="rnd-title" id="restoreNameTitle">Името е заето</h2>
                 <p class="rnd-text" id="restoreNameText"></p>
                 <form id="restoreNameForm" novalidate>
@@ -524,7 +524,7 @@
              download started / failed) switched by data-state; the export
              itself is a background job (javascript/features/export.js). -->
         <dialog class="overlay" id="exportOverlay" aria-labelledby="exportStateTitle" aria-describedby="exportClassName exportStateText">
-            <div class="exd-dialog" tabindex="-1" data-state="preparing">
+            <div class="exd-dialog" data-role="dialog-panel" tabindex="-1" data-state="preparing">
                 <p class="exd-class" id="exportClassName"></p>
 
                 <!-- Decorative: spinner while preparing; animated check once the download
@@ -566,7 +566,7 @@
              in place (data-view). Static shell; javascript/features/studentDetailsDialog.js
              fills it. Values pending a request show a skeleton bar instead. -->
         <dialog class="overlay" id="studentInfoOverlay" aria-labelledby="studentDetailsTitle">
-            <div class="sdd-dialog" tabindex="-1" data-view="details">
+            <div class="sdd-dialog" data-role="dialog-panel" tabindex="-1" data-view="details">
 
                 <section class="sdd-view sdd-view--details">
                     <div class="sdd-header">
@@ -577,19 +577,19 @@
                     </div>
 
                     <div class="sdd-identity" id="studentDetailsIdentity">
-                        <p class="sdd-name" id="studentDetailsName"><span class="sdd-value"></span><span class="sk sdd-sk sdd-sk--name" aria-hidden="true"></span></p>
+                        <p class="sdd-name" id="studentDetailsName"><span class="sdd-value" data-role="field-value"></span><span class="sk sdd-sk sdd-sk--name" aria-hidden="true"></span></p>
                         <dl class="sdd-fields">
                             <div class="sdd-field">
                                 <dt id="studentDetailsFnLabel">Факултетен номер</dt>
-                                <dd id="studentDetailsFn"><span class="sdd-value"></span><span class="sk sdd-sk sdd-sk--fn" aria-hidden="true"></span></dd>
+                                <dd id="studentDetailsFn"><span class="sdd-value" data-role="field-value"></span><span class="sk sdd-sk sdd-sk--fn" aria-hidden="true"></span></dd>
                             </div>
                             <div class="sdd-field">
                                 <dt id="studentDetailsGroupLabel">Група</dt>
-                                <dd id="studentDetailsGroup"><span class="sdd-value"></span><span class="sk sdd-sk sdd-sk--group" aria-hidden="true"></span></dd>
+                                <dd id="studentDetailsGroup"><span class="sdd-value" data-role="field-value"></span><span class="sk sdd-sk sdd-sk--group" aria-hidden="true"></span></dd>
                             </div>
                             <div class="sdd-field sdd-field--wide">
                                 <dt id="studentDetailsEmailLabel">Имейл</dt>
-                                <dd id="studentDetailsEmail"><span class="sdd-value"></span><span class="sk sdd-sk sdd-sk--email" aria-hidden="true"></span></dd>
+                                <dd id="studentDetailsEmail"><span class="sdd-value" data-role="field-value"></span><span class="sk sdd-sk sdd-sk--email" aria-hidden="true"></span></dd>
                             </div>
                         </dl>
                         <p class="sdd-inline-error" id="studentDetailsIdentityError" role="alert" hidden></p>
@@ -626,7 +626,7 @@
                         <div class="sdd-heading">
                             <h2 id="attendanceHistoryTitle" class="sdd-title">История на присъствията</h2>
                             <!-- Record count (placeholder bar until the records are known); the student's name for screen readers -->
-                            <p class="ahd-count" id="attendanceHistoryCount"><span class="ahd-count-text"></span><span class="sk ahd-sk ahd-sk--count" aria-hidden="true"></span><span class="tp-visually-hidden"> · <span id="attendanceHistoryStudent"></span></span></p>
+                            <p class="ahd-count" id="attendanceHistoryCount"><span class="ahd-count-text" data-role="count-text"></span><span class="sk ahd-sk ahd-sk--count" aria-hidden="true"></span><span class="tp-visually-hidden"> · <span id="attendanceHistoryStudent"></span></span></p>
                         </div>
                         <button type="button" id="closeAttendanceHistoryBtn" class="sdd-x" aria-label="Затвори">
                             <svg class="tp-icon" aria-hidden="true"><use href="#tp-i-close"/></svg>
@@ -652,7 +652,7 @@
         <!-- Add students dialog. The shell and skeleton rows are static so they
              show at once; javascript/features/studentManagement.js fills the list. -->
         <dialog class="overlay" id="addStudentsClassOverlay" aria-labelledby="addStudentsTitle" aria-describedby="addStudentsDesc">
-            <div class="asd-dialog" tabindex="-1">
+            <div class="asd-dialog" data-role="dialog-panel" tabindex="-1">
                 <div class="asd-header">
                     <div class="asd-heading">
                         <h2 id="addStudentsTitle" class="asd-title">Добави студенти</h2>
@@ -714,7 +714,7 @@
              size from the start (dark placeholder + guides + status) and the
              live preview replaces the placeholder in place. -->
         <dialog class="overlay" id="scannerOverlay" aria-labelledby="scannerTitle">
-            <div class="sc-dialog" tabindex="-1">
+            <div class="sc-dialog" data-role="dialog-panel" tabindex="-1">
                 <div class="sc-header">
                     <div class="sc-heading">
                         <p class="sc-eyebrow" id="scannerEyebrow">Сканиране на присъствия</p>
@@ -729,11 +729,11 @@
                     <div id="scannerModeGroup" class="sc-segmented" role="radiogroup" aria-label="Режим на сканиране">
                         <label class="sc-segment" for="scanJoin">
                             <input type="radio" name="scanMode" value="joining" id="scanJoin" checked>
-                            <span class="mode-label">Влизане</span>
+                            <span class="mode-label" data-role="mode-label">Влизане</span>
                         </label>
                         <label class="sc-segment" for="scanLeave">
                             <input type="radio" name="scanMode" value="leaving" id="scanLeave">
-                            <span class="mode-label">Излизане</span>
+                            <span class="mode-label" data-role="mode-label">Излизане</span>
                         </label>
                     </div>
 
@@ -827,10 +827,10 @@
 
             <!-- Skeleton cards until the list (cached or fetched) is rendered -->
             <ul id="classList" class="tp-card-list" aria-labelledby="classesTitle" aria-busy="true">
-                <li class="tp-skel-item" aria-hidden="true"><div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:46%"></span><span class="sk tp-skel-chevron"></span></div></li>
-                <li class="tp-skel-item" aria-hidden="true"><div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:34%"></span><span class="sk tp-skel-chevron"></span></div></li>
-                <li class="tp-skel-item" aria-hidden="true"><div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:28%"></span><span class="sk tp-skel-chevron"></span></div></li>
-                <li class="tp-skel-item" aria-hidden="true"><div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:52%"></span><span class="sk tp-skel-chevron"></span></div></li>
+                <li class="tp-skel-item" data-role="class-skeleton" aria-hidden="true"><div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:46%"></span><span class="sk tp-skel-chevron"></span></div></li>
+                <li class="tp-skel-item" data-role="class-skeleton" aria-hidden="true"><div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:34%"></span><span class="sk tp-skel-chevron"></span></div></li>
+                <li class="tp-skel-item" data-role="class-skeleton" aria-hidden="true"><div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:28%"></span><span class="sk tp-skel-chevron"></span></div></li>
+                <li class="tp-skel-item" data-role="class-skeleton" aria-hidden="true"><div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:52%"></span><span class="sk tp-skel-chevron"></span></div></li>
             </ul>
             <p class="sk-status-text" id="classListStatus" role="status">Зареждане на дисциплините…</p>
             <p class="tp-empty" id="classListNone" hidden>Все още нямате дисциплини. Създайте първата с „Нова дисциплина“.</p>
@@ -840,7 +840,7 @@
 
             <!-- Архив (#archive): archived classes, restore / delete (javascript/features/classArchive.js) -->
             <div class="arc" id="archiveView" hidden>
-                <button type="button" class="tp-back" id="archiveBack">
+                <button type="button" class="tp-back" data-action="go-back" id="archiveBack">
                     <svg class="tp-icon tp-back-icon" aria-hidden="true"><use href="#tp-i-chevron-right"/></svg>
                     <span id="archiveBackLabel">Всички дисциплини</span>
                 </button>
@@ -949,16 +949,16 @@
             <div class="billing-card" id="billingCard" aria-busy="true">
                 <p class="sk-status-text" id="billingLoadingStatus" role="status">Зареждане…</p>
                 <dl class="billing-list">
-                    <div class="billing-row">
-                        <dt class="billing-label">Текущ план</dt>
+                    <div class="billing-row" data-role="billing-row">
+                        <dt class="billing-label" data-role="billing-label">Текущ план</dt>
                         <dd id="billingPlan" class="billing-value"><span class="sk sk-inline" style="--sk-w:4.5em" aria-hidden="true"></span></dd>
                     </div>
-                    <div class="billing-row">
-                        <dt class="billing-label">Статус на абонамент</dt>
+                    <div class="billing-row" data-role="billing-row">
+                        <dt class="billing-label" data-role="billing-label">Статус на абонамент</dt>
                         <dd id="billingStatus" class="billing-value"><span class="sk sk-inline" style="--sk-w:5.5em" aria-hidden="true"></span></dd>
                     </div>
-                    <div class="billing-row">
-                        <dt class="billing-label">Подновяване на</dt>
+                    <div class="billing-row" data-role="billing-row">
+                        <dt class="billing-label" data-role="billing-label">Подновяване на</dt>
                         <dd id="billingRenewal" class="billing-value"><span class="sk sk-inline" style="--sk-w:6em" aria-hidden="true"></span></dd>
                     </div>
                 </dl>
@@ -985,7 +985,7 @@
             <h1 class="tp-title" id="chatTitle" tabindex="-1">Чат</h1>
             <div class="tp-chat" id="supportChat">
                 <div id="chatHistoryContainer" class="chat-history" role="log" aria-live="polite" aria-labelledby="chatTitle">
-                    <div class="chat-message model">Здравей! Аз съм асистентът за поддръжка на StudentCheck. С какво мога да помогна днес?</div>
+                    <div class="chat-message model" data-role="chat-message" data-sender="model">Здравей! Аз съм асистентът за поддръжка на StudentCheck. С какво мога да помогна днес?</div>
                 </div>
                 <div class="chat-input-area">
                     <input type="text" id="chatInput" placeholder="Задайте въпрос..." aria-label="Задайте въпрос..." autocomplete="off" enterkeyhint="send" />

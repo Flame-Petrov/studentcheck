@@ -88,7 +88,7 @@ function bindDom() {
     if (!overlay) return null;
     return {
         overlay,
-        dialog: overlay.querySelector('.msd-dialog'),
+        dialog: overlay.querySelector('[data-role="dialog-panel"]'),
         subtitle: overlay.querySelector('#manageStudentsClassName'),
         close: overlay.querySelector('#closeManageOverlayBtn'),
         search: overlay.querySelector('#manageStudentsSearchInput'),
@@ -117,6 +117,7 @@ function bindDom() {
 function skeletonRow(index) {
     const widths = [['62%', '58%'], ['48%', '64%'], ['70%', '52%'], ['54%', '60%'], ['44%', '56%']][index % 5];
     const tr = el('tr', 'msd-row msd-row--skel');
+    tr.dataset.role = 'row-skeleton';
     tr.setAttribute('aria-hidden', 'true');
     const name = el('td', 'msd-cell msd-cell--name');
     const nameBar = el('span', 'sk msd-sk msd-sk--name');
@@ -127,6 +128,7 @@ function skeletonRow(index) {
     fnBar.style.setProperty('--sk-w', widths[1]);
     fn.appendChild(fnBar);
     const att = el('td', 'msd-cell msd-cell--att');
+    att.dataset.role = 'attendance-cell';
     att.appendChild(el('span', 'sk msd-sk msd-sk--att'));
     tr.append(name, fn, att);
     return tr;
@@ -202,25 +204,30 @@ function renderAttendance(td, info) {
 
 function createRow(row) {
     const tr = el('tr', 'msd-row');
+    tr.dataset.role = 'student-row';
     tr.dataset.key = row.key;
     const name = el('td', 'msd-cell msd-cell--name');
     const button = el('button', 'msd-name');
     button.type = 'button';
+    button.dataset.action = 'open-student';
     button.dataset.openKey = row.openKey;
     const nameText = el('span', 'msd-name-text');
+    nameText.dataset.role = 'student-name';
     const sub = el('span', 'msd-sub');
+    sub.dataset.role = 'student-sub';
     button.append(nameText, sub);
     name.appendChild(button);
     const fn = el('td', 'msd-cell msd-cell--fn');
     const att = el('td', 'msd-cell msd-cell--att');
+    att.dataset.role = 'attendance-cell';
     tr.append(name, fn, att);
     return tr;
 }
 
 function updateRow(tr, row) {
-    const button = tr.querySelector('.msd-name');
-    const nameText = button.querySelector('.msd-name-text');
-    const sub = button.querySelector('.msd-sub');
+    const button = tr.querySelector('[data-action="open-student"]');
+    const nameText = button.querySelector('[data-role="student-name"]');
+    const sub = button.querySelector('[data-role="student-sub"]');
     const displayName = row.name || row.facultyNumber || '—';
     if (nameText.textContent !== displayName) nameText.textContent = displayName;
     // Faculty number under the name on narrow screens (its column is hidden there)
@@ -233,7 +240,7 @@ function updateRow(tr, row) {
 
 function reconcileRows() {
     const body = dom.body;
-    body.querySelectorAll('.msd-row--skel').forEach((tr) => tr.remove());
+    body.querySelectorAll('[data-role="row-skeleton"]').forEach((tr) => tr.remove());
     const existing = new Map();
     body.querySelectorAll('tr[data-key]').forEach((tr) => existing.set(tr.dataset.key, tr));
     const wanted = new Set(state.rows.map((r) => r.key));
@@ -287,7 +294,7 @@ function render() {
 
     const hasRows = state.rows.length > 0;
     if (!hasRows && state.rosterStatus === 'loading') {
-        if (!dom.body.querySelector('.msd-row--skel')) showSkeleton();
+        if (!dom.body.querySelector('[data-role="row-skeleton"]')) showSkeleton();
         hideState();
         setBusy(true);
         updateCount(null);
@@ -587,13 +594,13 @@ function bindEvents() {
     dom.body.addEventListener('click', (e) => {
         const tr = e.target.closest('tr[data-key]');
         if (!tr) return;
-        const button = tr.querySelector('.msd-name');
+        const button = tr.querySelector('[data-action="open-student"]');
         if (button?.dataset.openKey) openStudent(button.dataset.openKey, button);
     });
 
     document.addEventListener('app:languagechange', () => {
         if (!dom) return;
-        dom.body.querySelectorAll('td.msd-cell--att').forEach((td) => { delete td.dataset.sig; });
+        dom.body.querySelectorAll('[data-role="attendance-cell"]').forEach((td) => { delete td.dataset.sig; });
         if (isOverlayVisible(dom.overlay)) render();
     });
 }

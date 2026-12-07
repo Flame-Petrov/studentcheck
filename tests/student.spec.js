@@ -8,7 +8,7 @@ test.describe('student', () => {
     test('shows the QR code (kjua loads on demand)', async ({ page }) => {
         await page.goto('/studentHomepage.html');
         await expect(page.locator('#qrContainer svg')).toBeVisible();
-        await expect(page.locator('.sp-tab[data-route="qr"]').first()).toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('[data-role="tab"][data-route="qr"]').first()).toHaveAttribute('aria-current', 'page');
     });
 
     test('does not load the QR library on the courses view', async ({ page }) => {

@@ -616,7 +616,7 @@ export function openScannerOverlay(className) {
     if (leaveRadio) leaveRadio.checked = false;
     
     showOverlay(scannerOverlay);
-    scannerOverlay.querySelector('.sc-dialog')?.focus({ preventScroll: true });
+    scannerOverlay.querySelector('[data-role="dialog-panel"]')?.focus({ preventScroll: true });
     bindScannerLifecyclePersistence(activeScannerClassName);
     
     initializeScanner('joining', activeScannerClassName, (decodedText, mode, clsName) => {

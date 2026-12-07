@@ -277,7 +277,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // its rows to the existing flows, always for the selected discipline's id.
     function findCardById(id) {
         if (!id) return null;
-        return document.querySelector(`.tp-card[data-class-id="${CSS.escape(String(id))}"]`);
+        return document.querySelector(`[data-role="class-card"][data-class-id="${CSS.escape(String(id))}"]`);
     }
 
     function resolveDiscipline(nameOptional) {
@@ -425,16 +425,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // ===== CLASS LIST DRAFT BADGE =====
     function updateClassDraftBadges() {
-        const buttons = document.querySelectorAll('.newClassBtn');
+        const buttons = document.querySelectorAll('[data-role="class-card"]');
         buttons.forEach(btn => {
             const className = (btn.dataset.className || btn.dataset.originalLabel || '').trim();
             if (!className) return;
             const hasDraft = hasScannerDraftForClass(className);
-            let dot = btn.querySelector('.class-draft-dot');
+            let dot = btn.querySelector('[data-role="draft-dot"]');
             if (hasDraft) {
                 if (!dot) {
                     dot = document.createElement('span');
                     dot.className = 'class-draft-dot';
+                    dot.dataset.role = 'draft-dot';
                     dot.setAttribute('aria-hidden', 'true');
                     btn.appendChild(dot);
                 }
@@ -462,7 +463,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (students && students.length > 0) {
                 addNewStudentsToStorage(className, students);
                 setClassReady(className, true);
-                const btn = Array.from(document.querySelectorAll('.newClassBtn')).find(b => {
+                const btn = Array.from(document.querySelectorAll('[data-role="class-card"]')).find(b => {
                     const btnName = (b.dataset.className || b.dataset.originalLabel || b.textContent || '')
                         .replace(/✓\s*Ready/g, '')
                         .trim();
@@ -490,13 +491,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         // Update UI for existing buttons
-        classList?.querySelectorAll('.newClassBtn').forEach(b => updateClassStatusUI(b));
+        classList?.querySelectorAll('[data-role="class-card"]').forEach(b => updateClassStatusUI(b));
     }
 
     // ===== CLASS BUTTON CLICK HANDLER =====
     async function handleClassButtonClickWrapper(buttonEl) {
         // Robustly resolve the clicked button element
-        const btn = buttonEl?.closest?.('.newClassBtn') || buttonEl;
+        const btn = buttonEl?.closest?.('[data-role="class-card"]') || buttonEl;
         
         // Read dataset attributes - these must be present
         const className = btn.dataset.className || getRawClassNameFromButton(btn);
@@ -618,7 +619,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         onOpen: handleClassButtonClickWrapper,
         onRendered: () => {
             loadReadyClasses();
-            classList?.querySelectorAll('.newClassBtn').forEach((b) => {
+            classList?.querySelectorAll('[data-role="class-card"]').forEach((b) => {
                 updateClassStatusUI(b);
                 attachUnreadyDeleteLongPress(b);
             });
@@ -640,9 +641,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             mutations.forEach((m) => {
                 m.addedNodes.forEach((node) => {
                     if (!(node instanceof HTMLElement)) return;
-                    const btns = node.matches?.('.newClassBtn')
+                    const btns = node.matches?.('[data-role="class-card"]')
                         ? [node]
-                        : Array.from(node.querySelectorAll?.('.newClassBtn') || []);
+                        : Array.from(node.querySelectorAll?.('[data-role="class-card"]') || []);
                     btns.forEach(attachUnreadyDeleteLongPress);
                 });
             });

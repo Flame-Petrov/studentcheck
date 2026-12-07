@@ -31,7 +31,7 @@ test.describe('teacher', () => {
         const download = page.waitForEvent('download');
         await page.locator('#downloadAttendanceTableBtn').click();
         expect((await download).suggestedFilename()).toMatch(/\.xlsx$/);
-        await expect(page.locator('.exd-dialog')).toHaveAttribute('data-state', 'done');
+        await expect(page.locator('#exportOverlay [data-role="dialog-panel"]')).toHaveAttribute('data-state', 'done');
     });
 
     test('manage students dialog lists the enrolled students', async ({ page }) => {
@@ -41,25 +41,25 @@ test.describe('teacher', () => {
         const list = page.locator('#manageStudentsList');
         await expect(list).toBeVisible();
         await expect(list).not.toHaveAttribute('aria-busy', 'true');
-        await expect(list.locator('[data-student-id], li, .msd-row').first()).toBeVisible();
+        await expect(list.locator('[data-student-id], li, [data-role="student-row"]').first()).toBeVisible();
     });
 
     test('statistics, payments and chat views open from the sidebar', async ({ page }) => {
         await page.goto('/teacherHomepage.html');
-        await page.locator('.tp-nav-item[data-view="statistics"]').first().click();
+        await page.locator('[data-role="nav-item"][data-view="statistics"]').first().click();
         await expect(page).toHaveURL(/#statistics/);
         await expect(page.locator('html')).toHaveAttribute('data-view', 'statistics');
 
-        await page.locator('.tp-nav-item[data-view="payments"]').first().click();
+        await page.locator('[data-role="nav-item"][data-view="payments"]').first().click();
         await expect(page.locator('html')).toHaveAttribute('data-view', 'payments');
 
-        await page.locator('.tp-nav-item[data-view="chat"]').first().click();
+        await page.locator('[data-role="nav-item"][data-view="chat"]').first().click();
         await expect(page.locator('html')).toHaveAttribute('data-view', 'chat');
     });
 
     test('opening a view by URL marks its nav item before scripts run', async ({ page }) => {
         await page.goto('/teacherHomepage.html#payments');
-        await expect(page.locator('.tp-nav-item[data-view="payments"]').first()).toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('[data-role="nav-item"][data-view="payments"]').first()).toHaveAttribute('aria-current', 'page');
         await expect(page).toHaveTitle(/Плащания/);
     });
 

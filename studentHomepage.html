@@ -62,15 +62,15 @@
                 <img src="images/new_main_logo.png" alt="">
             </a>
             <nav class="sp-topnav" data-i18n-attr="aria-label:sp_main_nav">
-                <a class="sp-tab" href="#qr" data-route="qr"><svg aria-hidden="true"><use href="#icon-qr"/></svg><span data-i18n="sp_nav_qr">QR code</span></a>
-                <a class="sp-tab" href="#courses" data-route="courses"><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="sp_nav_courses">Courses</span></a>
-                <a class="sp-tab" href="#profile" data-route="profile"><svg aria-hidden="true"><use href="#icon-user"/></svg><span data-i18n="sp_nav_profile">Profile</span></a>
+                <a class="sp-tab" data-role="tab" href="#qr" data-route="qr"><svg aria-hidden="true"><use href="#icon-qr"/></svg><span data-i18n="sp_nav_qr">QR code</span></a>
+                <a class="sp-tab" data-role="tab" href="#courses" data-route="courses"><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="sp_nav_courses">Courses</span></a>
+                <a class="sp-tab" data-role="tab" href="#profile" data-route="profile"><svg aria-hidden="true"><use href="#icon-user"/></svg><span data-i18n="sp_nav_profile">Profile</span></a>
             </nav>
             <!-- Static so it shows before any script; shared.js wires it up -->
             <div class="sp-header-lang" id="spHeaderLang">
                 <div id="languageCornerDisplay" class="language-corner-display">
                     <span class="language-corner-glyph" aria-hidden="true">🌐</span>
-                    <span class="language-corner-text"></span>
+                    <span class="language-corner-text" data-role="language-corner-text"></span>
                 </div>
             </div>
         </div>
@@ -80,8 +80,8 @@
 
     <main class="sp-main" id="spMain">
 
-        <section class="sp-view sp-view-qr" id="viewQr" data-view="qr" aria-labelledby="qrTitle">
-            <h1 class="sp-title" id="qrTitle" tabindex="-1" data-i18n="sp_my_qr">My QR</h1>
+        <section class="sp-view sp-view-qr" data-role="view" id="viewQr" data-view="qr" aria-labelledby="qrTitle">
+            <h1 class="sp-title" data-role="view-title" id="qrTitle" tabindex="-1" data-i18n="sp_my_qr">My QR</h1>
             <div class="sp-qr-card">
                 <div class="sp-qr" id="qrContainer"></div>
                 <p class="sp-qr-name" id="studentDisplayName"></p>
@@ -89,10 +89,10 @@
             </div>
         </section>
 
-        <section class="sp-view sp-courses" id="viewCourses" data-view="courses" hidden>
+        <section class="sp-view sp-courses" data-role="view" id="viewCourses" data-view="courses" hidden>
             <div class="sp-courses-grid" id="coursesGrid" data-mode="list">
-                <div class="sp-course-list-col">
-                    <h1 class="sp-title" id="coursesTitle" tabindex="-1" data-i18n="sp_courses_title">Courses</h1>
+                <div class="sp-course-list-col" data-role="course-list-col">
+                    <h1 class="sp-title" data-role="view-title" id="coursesTitle" tabindex="-1" data-i18n="sp_courses_title">Courses</h1>
                     <div id="courseListStatus" aria-live="polite"></div>
                     <!-- Skeleton until the courses (cached or fetched) are rendered -->
                     <ul class="sp-course-list" id="courseList" data-i18n-attr="aria-label:sp_courses_title" aria-busy="true">
@@ -112,24 +112,24 @@
             </div>
         </section>
 
-        <section class="sp-view sp-view-profile" id="viewProfile" data-view="profile" aria-labelledby="profileTitle" hidden>
-            <h1 class="sp-title" id="profileTitle" tabindex="-1" data-i18n="sp_nav_profile">Профил</h1>
+        <section class="sp-view sp-view-profile" data-role="view" id="viewProfile" data-view="profile" aria-labelledby="profileTitle" hidden>
+            <h1 class="sp-title" data-role="view-title" id="profileTitle" tabindex="-1" data-i18n="sp_nav_profile">Профил</h1>
             <!-- Values are filled from the session by studentHomepage.js; until
                  then they are skeleton bars sized like the final text. -->
             <p class="sp-visually-hidden" id="profileLoadingStatus" role="status" data-i18n="sp_profile_loading">Зареждане на профила…</p>
             <div class="sp-profile-grid" id="profileRegion" aria-busy="true">
                 <div class="sp-card sp-identity">
-                    <div class="sp-avatar" id="profileAvatar" aria-hidden="true"><span class="sp-skeleton sp-avatar-skel"></span></div>
+                    <div class="sp-avatar" id="profileAvatar" aria-hidden="true"><span class="sp-skeleton sp-avatar-skel" data-role="skeleton"></span></div>
                     <div class="sp-identity-text">
-                        <p class="sp-identity-name" id="profileName"><span class="sp-skeleton sp-skel-bar" style="--sk-w:13em" aria-hidden="true"></span></p>
+                        <p class="sp-identity-name" id="profileName"><span class="sp-skeleton sp-skel-bar" data-role="skeleton" style="--sk-w:13em" aria-hidden="true"></span></p>
                         <dl class="sp-identity-meta">
                             <div class="sp-meta-item">
                                 <dt><svg class="sp-field-icon" aria-hidden="true"><use href="#icon-idcard"/></svg><span data-i18n="sp_faculty_number">Факултетен номер</span></dt>
-                                <dd id="profileFacultyNumber"><span class="sp-skeleton sp-skel-bar" style="--sk-w:6.5em" aria-hidden="true"></span></dd>
+                                <dd id="profileFacultyNumber"><span class="sp-skeleton sp-skel-bar" data-role="skeleton" style="--sk-w:6.5em" aria-hidden="true"></span></dd>
                             </div>
                             <div class="sp-meta-item">
                                 <dt><svg class="sp-field-icon" aria-hidden="true"><use href="#icon-mail"/></svg><span data-i18n="email">Имейл</span></dt>
-                                <dd id="profileEmail"><span class="sp-skeleton sp-skel-bar" style="--sk-w:12em" aria-hidden="true"></span></dd>
+                                <dd id="profileEmail"><span class="sp-skeleton sp-skel-bar" data-role="skeleton" style="--sk-w:12em" aria-hidden="true"></span></dd>
                             </div>
                         </dl>
                     </div>
@@ -140,19 +140,19 @@
                     <dl class="sp-profile-list" id="profileDetails">
                         <div class="sp-profile-row">
                             <dt><svg class="sp-field-icon" aria-hidden="true"><use href="#icon-building"/></svg><span data-i18n="faculty">Факултет</span></dt>
-                            <dd id="profileFaculty"><span class="sp-skeleton sp-skel-bar" style="--sk-w:10em" aria-hidden="true"></span></dd>
+                            <dd id="profileFaculty"><span class="sp-skeleton sp-skel-bar" data-role="skeleton" style="--sk-w:10em" aria-hidden="true"></span></dd>
                         </div>
                         <div class="sp-profile-row">
                             <dt><svg class="sp-field-icon" aria-hidden="true"><use href="#icon-bookopen"/></svg><span data-i18n="specialization">Специалност</span></dt>
-                            <dd id="profileSpecialization"><span class="sp-skeleton sp-skel-bar" style="--sk-w:15em" aria-hidden="true"></span></dd>
+                            <dd id="profileSpecialization"><span class="sp-skeleton sp-skel-bar" data-role="skeleton" style="--sk-w:15em" aria-hidden="true"></span></dd>
                         </div>
                         <div class="sp-profile-row">
                             <dt><svg class="sp-field-icon" aria-hidden="true"><use href="#icon-users"/></svg><span data-i18n="group">Група</span></dt>
-                            <dd id="profileGroup"><span class="sp-skeleton sp-skel-bar" style="--sk-w:2.5em" aria-hidden="true"></span></dd>
+                            <dd id="profileGroup"><span class="sp-skeleton sp-skel-bar" data-role="skeleton" style="--sk-w:2.5em" aria-hidden="true"></span></dd>
                         </div>
                         <div class="sp-profile-row">
                             <dt><svg class="sp-field-icon" aria-hidden="true"><use href="#icon-calendar"/></svg><span data-i18n="course">Курс</span></dt>
-                            <dd id="profileCourse"><span class="sp-skeleton sp-skel-bar" style="--sk-w:2.5em" aria-hidden="true"></span></dd>
+                            <dd id="profileCourse"><span class="sp-skeleton sp-skel-bar" data-role="skeleton" style="--sk-w:2.5em" aria-hidden="true"></span></dd>
                         </div>
                     </dl>
                 </section>
@@ -177,9 +177,9 @@
     </main>
 
     <nav class="sp-bottomnav" data-i18n-attr="aria-label:sp_main_nav">
-        <a class="sp-tab" href="#qr" data-route="qr"><svg aria-hidden="true"><use href="#icon-qr"/></svg><span data-i18n="sp_nav_qr">QR code</span></a>
-        <a class="sp-tab" href="#courses" data-route="courses"><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="sp_nav_courses">Courses</span></a>
-        <a class="sp-tab" href="#profile" data-route="profile"><svg aria-hidden="true"><use href="#icon-user"/></svg><span data-i18n="sp_nav_profile">Profile</span></a>
+        <a class="sp-tab" data-role="tab" href="#qr" data-route="qr"><svg aria-hidden="true"><use href="#icon-qr"/></svg><span data-i18n="sp_nav_qr">QR code</span></a>
+        <a class="sp-tab" data-role="tab" href="#courses" data-route="courses"><svg aria-hidden="true"><use href="#icon-book"/></svg><span data-i18n="sp_nav_courses">Courses</span></a>
+        <a class="sp-tab" data-role="tab" href="#profile" data-route="profile"><svg aria-hidden="true"><use href="#icon-user"/></svg><span data-i18n="sp_nav_profile">Profile</span></a>
     </nav>
 
     <script src="javascript/shared.js"></script>

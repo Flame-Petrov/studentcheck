@@ -2,8 +2,8 @@
  * Toast — the transient "bubble" message shown at the edge of the screen.
  *
  * One implementation for the whole app; callers pass tone, size and timing.
- * Markup: <div class="toast-bubble toast-<tone> toast-<size>"> with a "show"
- * class toggled for the CSS fade.
+ * Markup: <div class="toast-bubble toast-<tone> toast-<size>" data-role="toast"> with
+ * a "show" class toggled for the CSS fade.
  */
 
 import { el } from './dom.js';
@@ -20,11 +20,12 @@ import { el } from './dom.js';
  */
 export function toast(message, { tone = 'success', size = 'wide', duration = 1400, fadeMs = 300, replace = false } = {}) {
     if (replace) {
-        const existing = document.querySelector('.toast-bubble');
+        const existing = document.querySelector('[data-role="toast"]');
         if (existing) existing.remove();
     }
 
     const bubble = el('div', `toast-bubble toast-${tone} toast-${size}`, message);
+    bubble.dataset.role = 'toast';
     document.body.appendChild(bubble);
 
     requestAnimationFrame(() => bubble.classList.add('show'));

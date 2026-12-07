@@ -34,11 +34,11 @@ export function initClassSearch({ input, list, empty, status }) {
     function apply({ announce = false } = {}) {
         const query = normalize(input.value);
         // Only real class cards (not skeletons or a load error)
-        const items = Array.from(list.children).filter((li) => li.querySelector('.newClassBtn'));
+        const items = Array.from(list.children).filter((li) => li.querySelector('[data-role="class-card"]'));
         let visible = 0;
 
         items.forEach((li) => {
-            const btn = li.querySelector('.newClassBtn');
+            const btn = li.querySelector('[data-role="class-card"]');
             const name = normalize(btn?.dataset.className || btn?.textContent || li.textContent);
             const match = !query || name.includes(query);
             li.hidden = !match;

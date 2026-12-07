@@ -86,6 +86,8 @@ export function initSupportChat() {
             const part = parts[index];
             const msgEl = document.createElement('div');
             msgEl.className = `chat-message ${role}`;
+            msgEl.dataset.role = 'chat-message';
+            msgEl.dataset.sender = role;
             historyContainer.appendChild(msgEl);
 
             if (role === 'model') {
@@ -192,7 +194,7 @@ export function initSupportChat() {
             };
             
             // Consolidate errors: Remove previous error messages
-            const existingErrors = historyContainer.querySelectorAll('.chat-message.error');
+            const existingErrors = historyContainer.querySelectorAll('[data-role="chat-message"][data-sender="error"]');
             existingErrors.forEach(el => el.remove());
             
             let userMessage = t('support_chat_error_network', "Network error. Please try again later.");

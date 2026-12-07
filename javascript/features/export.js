@@ -354,7 +354,7 @@ function bindDom() {
     if (!overlay) return null;
     dom = {
         overlay,
-        dialog: overlay.querySelector('.exd-dialog'),
+        dialog: overlay.querySelector('[data-role="dialog-panel"]'),
         className: overlay.querySelector('#exportClassName'),
         title: overlay.querySelector('#exportStateTitle'),
         text: overlay.querySelector('#exportStateText'),

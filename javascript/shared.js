@@ -90,7 +90,7 @@
     note.className = 'pending-note';
     note.setAttribute('role', 'status');
     note.setAttribute('aria-live', 'polite');
-    (button.closest('.actions') || button).after(note);
+    (button.closest('[data-role="form-actions"]') || button).after(note);
 
     const startedAt = Date.now();
     current = { button, original, note, interval: null };
@@ -1216,7 +1216,7 @@
   }
 
   function updateModeLabels() {
-    const labels = document.querySelectorAll('#scannerOverlay .mode-label');
+    const labels = document.querySelectorAll('#scannerOverlay [data-role="mode-label"]');
     if (labels.length >= 2) {
       labels[0].textContent = t('joining');
       labels[1].textContent = t('leaving');
@@ -1319,23 +1319,6 @@
         { selector: '#registerPrompt', key: 'no_account_register_html', html: true },
         { selector: '#error-message', key: 'err_login_failed' }
       ],
-      'studentlogin.html': [
-        { selector: '#loginTitle', key: 'student_login_title' },
-        { selector: 'label[for="facultyNumber"]', key: 'faculty_number' },
-        { selector: 'label[for="password"]', key: 'password' },
-        { selector: '#studentLoginForm .btn.btn-primary', key: 'log_in' },
-        { selector: '.muted', key: 'no_account_register_html', html: true },
-        { selector: '#error-message', key: 'err_login_failed' }
-      ],
-      'teacherlogin.html': [
-        { selector: '#teacherLoginTitle', key: 'teacher_login_title' },
-        { selector: 'label[for="email"]', key: 'email' },
-        { selector: '#email', key: 'enter_email', attr: 'placeholder' },
-        { selector: 'label[for="password"]', key: 'password' },
-        { selector: '#password', key: 'enter_password', attr: 'placeholder' },
-        { selector: '#teacherLoginForm .btn.btn-primary', key: 'log_in' },
-        { selector: '#error-message', key: 'err_login_failed' }
-      ],
       'registration.html': [
         { selector: '#signupTitle', key: 'create_account_title' },
         { selector: 'label[for="firstName"]', key: 'first_name' },
@@ -1427,10 +1410,10 @@
         { selector: '#addStudentsFilterToggle', key: 'tp_filters', attr: 'aria-label' },
         { selector: '#addStudentsSearchInput', key: 'tp_search_student', attr: 'aria-label' },
         { selector: '#readyClassTitle', key: 'class_ready' },
-        { selector: '#manageStudentsBtn .tp-action-label', key: 'manage_students' },
-        { selector: '#startScannerBtn .tp-action-label', key: 'start_scanner' },
-        { selector: '#downloadAttendanceTableBtn .tp-action-label', key: 'download_attendance_table' },
-        { selector: '#classOptionsBtn .tp-action-label', key: 'options' },
+        { selector: '#manageStudentsBtn [data-role="action-label"]', key: 'manage_students' },
+        { selector: '#startScannerBtn [data-role="action-label"]', key: 'start_scanner' },
+        { selector: '#downloadAttendanceTableBtn [data-role="action-label"]', key: 'download_attendance_table' },
+        { selector: '#classOptionsBtn [data-role="action-label"]', key: 'options' },
         { selector: '#closeReadyPopupBtn', key: 'close', attr: 'aria-label' },
         { selector: '#scannerStopBtn', key: 'scanner_show_attendance' },
         { selector: '#scannerCloseBtn', key: 'scanner_finish' },
@@ -1451,20 +1434,12 @@
         { selector: '#classListNone', key: 'tp_classes_empty' },
         { selector: '#classListStatus', key: 'tp_classes_loading' },
         { selector: '#billingTitle', key: 'billing_title' },
-        { selector: '#billingSection .billing-row:nth-of-type(1) .billing-label', key: 'billing_current_plan' },
-        { selector: '#billingSection .billing-row:nth-of-type(2) .billing-label', key: 'billing_subscription_status' },
-        { selector: '#billingSection .billing-row:nth-of-type(3) .billing-label', key: 'billing_renews_on' },
+        { selector: '#billingSection [data-role="billing-row"]:nth-of-type(1) [data-role="billing-label"]', key: 'billing_current_plan' },
+        { selector: '#billingSection [data-role="billing-row"]:nth-of-type(2) [data-role="billing-label"]', key: 'billing_subscription_status' },
+        { selector: '#billingSection [data-role="billing-row"]:nth-of-type(3) [data-role="billing-label"]', key: 'billing_renews_on' },
         { selector: '#manageBillingBtn:not([data-pending])', key: 'billing_manage' },
         { selector: '#upgradeBillingBtn:not([data-pending])', key: 'billing_upgrade' },
         { selector: '#billingLoadingStatus', key: 'tp_loading' }
-      ],
-      'billing.html': [
-        { selector: '#billingTitle', key: 'billing_title' },
-        { selector: '.billing-row:nth-of-type(1) .billing-label', key: 'billing_current_plan' },
-        { selector: '.billing-row:nth-of-type(2) .billing-label', key: 'billing_subscription_status' },
-        { selector: '.billing-row:nth-of-type(3) .billing-label', key: 'billing_renews_on' },
-        { selector: '#manageBillingBtn', key: 'billing_manage' },
-        { selector: '#upgradeBillingBtn', key: 'billing_upgrade' }
       ]
     };
 
@@ -1501,7 +1476,7 @@
       { selector: '#chatInput', key: 'support_chat_placeholder', attr: 'placeholder' },
       { selector: '#chatInput', key: 'support_chat_placeholder', attr: 'aria-label' },
       { selector: '#sendChatBtn', key: 'support_chat_send' },
-      { selector: '#chatHistoryContainer .chat-message.model:first-child', key: 'support_chat_welcome' }
+      { selector: '#chatHistoryContainer [data-role="chat-message"][data-sender="model"]:first-child', key: 'support_chat_welcome' }
     ];
 
     (pages[page] || []).forEach(applyEntry);
@@ -1543,7 +1518,7 @@
   }
 
   function refreshNavbarLogoButton() {
-    const logoBtn = document.querySelector('.navbar-logo');
+    const logoBtn = document.querySelector('[data-action="toggle-nav-menu"]');
     if (!logoBtn) return;
 
     logoBtn.type = 'button';
@@ -1561,14 +1536,14 @@
   }
 
   function updateLanguageCornerDisplay() {
-    const textEl = document.querySelector('#languageCornerDisplay .language-corner-text');
+    const textEl = document.querySelector('#languageCornerDisplay [data-role="language-corner-text"]');
     if (!textEl) return;
     const lang = (getLanguage() || 'en').toUpperCase();
     textEl.textContent = lang;
   }
 
   function ensureNavControlCluster(btn) {
-    const logoBtn = document.querySelector('.navbar-logo');
+    const logoBtn = document.querySelector('[data-action="toggle-nav-menu"]');
     if (!logoBtn) return;
 
     let shell = document.getElementById('navMenuShell');
@@ -1750,7 +1725,7 @@
       if (e.target === overlay) overlay.classList.remove('visible');
     });
 
-    overlay.querySelectorAll('.lang-btn').forEach(b => {
+    overlay.querySelectorAll('[data-lang]').forEach(b => {
       b.addEventListener('click', () => {
         const lang = b.getAttribute('data-lang');
         setLanguage(lang);
@@ -1770,7 +1745,7 @@
       display.setAttribute('aria-live', 'polite');
       display.innerHTML = `
         <span class="language-corner-glyph" aria-hidden="true">🌐</span>
-        <span class="language-corner-text"></span>
+        <span class="language-corner-text" data-role="language-corner-text"></span>
       `;
       document.body.appendChild(display);
     }
@@ -1822,7 +1797,7 @@
       try { return !!sessionStorage.getItem('teacherData'); } catch (_) { return false; }
     }
     const isBillingPage = window.location.pathname.toLowerCase().includes('billing.html')
-      || document.body.classList.contains('tp-app');
+      || document.body.dataset.role === 'teacher-app';
     btn.style.display = (hasTeacherSession() && !isBillingPage) ? 'flex' : 'none';
   }
 

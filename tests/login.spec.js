@@ -29,7 +29,7 @@ test.describe('login', () => {
     test('registration page loads without errors', async ({ page, problems }) => {
         void problems;
         await page.goto('/registration.html');
-        await expect(page.locator('form, .card').first()).toBeVisible();
+        await expect(page.locator('form, main').first()).toBeVisible();
     });
 
     test('billing.html forwards to the payments view', async ({ page, signIn }) => {
