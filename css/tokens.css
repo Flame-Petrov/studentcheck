@@ -1,0 +1,268 @@
+/* Design tokens and the cascade layer order. Loaded FIRST on every page.
+
+   Layers, lowest to highest priority (a later layer always wins, whatever the
+   selector's specificity, so files never need !important to beat each other):
+     tokens      custom properties only (this file)
+     base        shared.css: element defaults, fonts, dialogs, toasts
+     forms       registration.css: cards and form controls reused by several pages
+     pages       one stylesheet per page (index, teacherHomepage, teacherShell, studentHomepage)
+     components  dialogs and widgets (manage students, export, scanner, skeletons…)
+     utilities   reserved for single-purpose helpers (empty for now)
+     motion      the global button hover/press feedback (shared.css); last, so
+                 its !important is the weakest and components can opt out
+
+   Token families: --app-* (all pages), --tp-* (teacher app, scoped to .tp-app),
+   --sp-* (student page), --sk-* (skeletons), --form-*, and the --z-* stacking scale. */
+
+@layer tokens, base, forms, pages, components, utilities, motion;
+
+@layer tokens {
+    :root {
+        /* Change this one variable to update font across the whole app. */
+        --app-font-family: "Noto Sans", "Noto Sans Fallback", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+        --app-logo-top: 12px;
+        --app-logo-left: 12px;
+        --app-logo-size: 64px;
+        --app-logo-radius: 10px;
+        --app-logo-mobile-top: 10px;
+        --app-logo-mobile-left: 10px;
+        --app-logo-mobile-size: 44px;
+        --app-button-hover-duration: 180ms;
+        --app-button-hover-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    :root {
+        --hover-dur: 160ms;
+        --hover-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* Stacking order. Modals use the top layer (<dialog>), so these only order
+       in-page elements; keep new values on this scale. */
+    :root {
+        --z-raised: 1;
+        --z-raised-2: 2;
+        --z-raised-3: 3;
+        --z-raised-4: 4;
+        --z-sticky: 40;
+        --z-header: 60;
+        --z-nav: 100;
+        --z-menu: 900;
+        --z-overlay: 1000;
+        --z-overlay-2: 1001;
+        --z-overlay-3: 1002;
+        --z-overlay-4: 1003;
+        --z-popover: 1100;
+        --z-panel: 2000;
+        --z-toast: 10000;
+        --z-toast-2: 10001;
+        --z-top: 10020;
+        --z-top-2: 10050;
+    }
+
+    :root {
+        --sk-base: #E7EDF2;
+        --sk-radius: 8px;
+    }
+
+    :root {
+        --sp-bg: #f4f6fa;
+        --sp-surface: #ffffff;
+        --sp-border: #e2e7ef;
+        --sp-divider: #edf0f5;
+        --sp-text: #0f1b33;
+        --sp-muted: #5b6577;
+        --sp-blue: #1d5bd8;
+        --sp-blue-strong: #1748ad;
+        --sp-blue-tint: #eef4ff;
+        --sp-orange: #e8730c;
+        --sp-badge-bg: #fff1d6;
+        --sp-badge-text: #8a4b00;
+        --sp-green: #1a7f37;
+        --sp-red: #c62828;
+        --sp-track: #e6eaf0;
+        --sp-radius: 14px;
+        --sp-radius-sm: 10px;
+        --sp-shadow: 0 1px 2px rgba(15, 27, 51, 0.04), 0 4px 16px rgba(15, 27, 51, 0.05);
+        --sp-focus: 0 0 0 3px rgba(29, 91, 216, 0.35);
+        --sp-max: 1200px;
+        --sp-gutter: clamp(16px, 4vw, 40px);
+        --sp-header-h: 72px;
+        --sp-bottomnav-h: 64px;
+    }
+
+    :root { --form-max-width: 480px; }
+    @media (min-width: 900px) {
+        :root { --form-max-width: 520px; }
+    }
+
+    .tp-app {
+        /* colour */
+        --tp-bg: #F1F6F9;
+        --tp-surface: #FFFFFF;
+        --tp-text: #080F1F;
+        --tp-muted: #747C89;
+        --tp-green: #00A174;
+        --tp-green-hover: #00936A;
+        --tp-green-pressed: #008460;
+        --tp-green-tint: #ECF9F4;
+        --tp-border: #DFE6EC;
+        --tp-surface-hover: #F8FAFC;
+        --tp-surface-pressed: #F2F6F9;
+        --tp-globe: #2B7DE9;
+        --tp-danger: #E5484D;
+        --tp-focus-ring: 0 0 0 3px rgba(0, 161, 116, 0.32);
+
+        /* type */
+        --tp-font: "Inter", "Inter Fallback", "Segoe UI", system-ui, -apple-system, "Roboto", "Noto Sans", Arial, sans-serif;
+        --tp-title-size: clamp(24px, 7vw, 28px);
+        --tp-control-font: 16px;          /* >= 16px so iOS never zooms the search field */
+        --tp-card-title-size: 16px;
+        --tp-control-font-strong: 15px;
+        --tp-nav-font: 12px;
+
+        /* shape */
+        --tp-radius: 12px;
+        --tp-radius-sm: 9px;
+
+        /* motion */
+        --tp-dur: 150ms;
+        --tp-ease: cubic-bezier(0.2, 0, 0, 1);
+
+        /* layout (phone) */
+        --tp-gutter: clamp(16px, 5vw, 22px);
+        --tp-top-pad: 18px;
+        --tp-title-gap-top: 22px;
+        --tp-title-gap-bottom: 14px;
+        --tp-control-h: 46px;
+        --tp-toolbar-gap: 10px;
+        --tp-list-gap-top: 14px;
+        --tp-card-min-h: 54px;
+        --tp-card-gap: 10px;
+        --tp-card-pad-l: 16px;
+        --tp-card-pad-r: 8px;
+        --tp-chevron: 22px;
+        --tp-search-icon: 24px;
+        --tp-search-icon-left: 11px;
+        --tp-search-text-left: 44px;
+        --tp-btn-icon: 22px;
+        --tp-btn-gap: 6px;
+        --tp-bottomnav-h: 60px;
+        --tp-nav-icon: 25px;
+        --tp-logo: 25px;
+        --tp-lang-h: 34px;
+        --tp-lang-font: 14px;
+        --tp-lang-globe: 18px;
+        --tp-lang-chevron: 16px;
+        --tp-sidebar-w: 0px;
+        --tp-content-max: 1040px;
+
+        /* shared.css reads this for the whole page (overlays included) */
+        --app-font-family: var(--tp-font);
+    }
+
+    @media (min-width: 720px) {
+        .tp-app {
+            --tp-gutter: clamp(24px, 4vw, 40px);
+            --tp-top-pad: 22px;
+            --tp-title-size: clamp(28px, 3.6vw, 32px);
+            --tp-title-gap-top: 22px;
+            --tp-title-gap-bottom: 18px;
+            --tp-control-h: 48px;
+            --tp-control-font: 16px;
+            --tp-control-font-strong: 15px;
+            --tp-toolbar-gap: 12px;
+            --tp-list-gap-top: 18px;
+            --tp-card-min-h: 60px;
+            --tp-card-gap: 10px;
+            --tp-card-pad-l: 20px;
+            --tp-card-pad-r: 10px;
+            --tp-card-title-size: 16px;
+            --tp-chevron: 24px;
+            --tp-search-icon: 24px;
+            --tp-search-icon-left: 13px;
+            --tp-search-text-left: 46px;
+            --tp-btn-icon: 22px;
+            --tp-btn-gap: 8px;
+            --tp-bottomnav-h: 62px;
+            --tp-nav-icon: 25px;
+            --tp-nav-font: 12.5px;
+            --tp-logo: 26px;
+            --tp-lang-h: 36px;
+            --tp-lang-globe: 19px;
+            --tp-lang-chevron: 17px;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .tp-app {
+            --tp-sidebar-w: clamp(212px, 15vw, 244px);
+            --tp-pad-l: clamp(32px, 3.6vw, 56px);
+            --tp-pad-r: clamp(24px, 2.8vw, 44px);
+            --tp-top-pad: 24px;
+            --tp-title-size: clamp(28px, 2vw, 32px);
+            --tp-title-gap-top: 20px;
+            --tp-title-gap-bottom: 18px;
+            --tp-control-h: 48px;
+            --tp-control-font: 15px;
+            --tp-control-font-strong: 15px;
+            --tp-toolbar-gap: 12px;
+            --tp-list-gap-top: 18px;
+            --tp-card-min-h: 60px;
+            --tp-card-gap: 10px;
+            --tp-card-pad-l: 20px;
+            --tp-card-pad-r: 10px;
+            --tp-card-title-size: 16px;
+            --tp-chevron: 24px;
+            --tp-search-icon: 24px;
+            --tp-search-icon-left: 13px;
+            --tp-search-text-left: 46px;
+            --tp-btn-icon: 22px;
+            --tp-btn-gap: 8px;
+            --tp-nav-icon: 22px;
+            --tp-logo: 28px;
+            --tp-lang-h: 38px;
+            --tp-lang-font: 14px;
+            --tp-lang-globe: 20px;
+            --tp-lang-chevron: 18px;
+        }
+    }
+
+    .tp-app {
+        --tp-modal-w: 580px;
+        --tp-modal-pad: 36px;
+        --tp-modal-radius: 20px;
+        --tp-modal-title: 26px;
+        --tp-modal-header-gap: 26px;
+        --tp-action-h: 70px;
+        --tp-action-gap: 12px;
+        --tp-action-radius: 12px;
+        --tp-action-pad-l: 22px;
+        --tp-action-pad-r: 18px;
+        --tp-action-icon: 34px;
+        --tp-action-icon-gap: 24px;
+        --tp-action-font: 18px;
+        --tp-action-chevron: 22px;
+        --tp-action-bg: #F1F5F8;
+        --tp-action-bg-hover: #E9EFF4;
+        --tp-action-bg-pressed: #E1E8EE;
+        --tp-backdrop: rgba(30, 41, 56, 0.5);
+        --tp-modal-dur: 180ms;
+    }
+
+    @media (max-width: 639.98px) {
+        .tp-app {
+            --tp-modal-pad: 20px;
+            --tp-modal-radius: 18px;
+            --tp-modal-title: 22px;
+            --tp-modal-header-gap: 18px;
+            --tp-action-h: 62px;
+            --tp-action-gap: 10px;
+            --tp-action-pad-l: 16px;
+            --tp-action-pad-r: 12px;
+            --tp-action-icon: 28px;
+            --tp-action-icon-gap: 14px;
+            --tp-action-font: 16px;
+            --tp-action-chevron: 20px;
+        }
+    }
+}

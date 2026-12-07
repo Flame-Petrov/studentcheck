@@ -1,6 +1,8 @@
 /* Архив (#archive) inside the Дисциплини view, and the "name is taken"
    dialog used when restoring (javascript/features/classArchive.js). */
 
+@layer components {
+
 /* ---------- Title row: "Дисциплини" + Архив ---------- */
 
 .tp-title-row {
@@ -208,7 +210,7 @@ body.tp-app :is(.arc-btn, .tp-archive-link):not(:disabled):active {
 /* ---------- "Name is taken" dialog ---------- */
 
 #restoreNameOverlay.overlay {
-    z-index: 1002;
+    z-index: var(--z-overlay-3);
     padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
     background: rgba(30, 41, 56, 0.5);
     box-sizing: border-box;
@@ -326,4 +328,6 @@ body.tp-app :is(.arc-btn, .tp-archive-link):not(:disabled):active {
 #restoreNameOverlay .rnd-actions button:focus-visible {
     outline: 2px solid var(--tp-green, #00A174);
     outline-offset: 2px;
+}
+
 }

@@ -1,5 +1,7 @@
 /* Unified Login Page Styles */
 
+@layer pages {
+
 /* Remove card background on login page */
 .card {
     background: transparent;
@@ -108,4 +110,6 @@ form .field:first-child {
 		padding-top: 100px;
 		overflow-y: auto !important;
 	}
+}
+
 }

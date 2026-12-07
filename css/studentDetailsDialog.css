@@ -4,8 +4,13 @@
    the older #studentInfoOverlay / .student-info-popup rules do not apply.
    Values pending a request show a skeleton bar in the value's own box. */
 
+@layer components {
+
+/* Body text in the dialog (moved from teacherHomepage.css) */
+#studentInfoOverlay p { font-size: 0.95rem; line-height: 1.35; }
+
 #studentInfoOverlay.overlay {
-    z-index: 1001;
+    z-index: var(--z-overlay-2);
     padding:
         max(16px, env(safe-area-inset-top, 0px))
         max(16px, env(safe-area-inset-right, 0px))
@@ -511,4 +516,6 @@ body.tp-app #studentInfoOverlay .sdd-remove:focus-visible { outline-color: #D92D
     #studentInfoOverlay .sdd-view--details .sdd-footer { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
     #studentInfoOverlay .sdd-view--details .sdd-btn-outline { width: 100%; }
     #studentInfoOverlay .sdd-remove { justify-content: center; margin: 0; }
+}
+
 }

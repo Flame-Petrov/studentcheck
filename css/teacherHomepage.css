@@ -1,5 +1,7 @@
 /* Page shell, class list and toolbar styles live in css/teacherShell.css. */
 
+@layer pages {
+
 /* Unsaved scanner draft indicator dot on class list buttons */
 .class-draft-dot {
     position: absolute;
@@ -11,7 +13,7 @@
     background: #dc2626;
     pointer-events: none;
     display: block;
-    z-index: 1;
+    z-index: var(--z-raised);
 }
 
 /* Unsaved scanner draft indicator dot on "Start Scanner" button in ready popup */
@@ -72,7 +74,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1000;
+    z-index: var(--z-overlay);
 }
 
 .hidden { display: none; }
@@ -141,7 +143,6 @@
 }
 
 .overlay {
-    visibility: hidden;
     background: rgba(0, 0, 0, 0.5);
 }
 
@@ -364,12 +365,12 @@
 
 /* Ensure navbar logo sits beneath overlays on this page so it also blurs */
 .navbar-logo {
-    z-index: 900; /* overlays use z-index: 1000 */
+    z-index: var(--z-menu); /* below --z-overlay */
 }
 
 /* Keep the current-language badge under teacher-page overlays as well. */
 .language-corner-display {
-    z-index: 900;
+    z-index: var(--z-menu);
 }
 #scannerOverlay .role-button.secondary-green {
     background: #059669;
@@ -415,7 +416,7 @@
 
 .unready-delete-popup {
     position: fixed;
-    z-index: 2000;
+    z-index: var(--z-panel);
     background: #dc2626;
     color: #fff;
     border: 1px solid #b91c1c;
@@ -468,11 +469,11 @@ body.delete-popup-active #addClassBtn {
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1002; /* above other overlays on this page */
+    z-index: var(--z-overlay-3); /* above other overlays on this page */
 }
 
 #confirmOverlay {
-    z-index: 1003;
+    z-index: var(--z-overlay-4);
 }
 .class-options-popup .class-options-row {
     display: grid;
@@ -862,7 +863,6 @@ body.delete-popup-active #addClassBtn {
     text-align: center;
     font-weight: 700;
 }
-#studentInfoOverlay p { font-size: 0.95rem; line-height: 1.35; }
 
 /* Full-width Attendance History button in student info */
 .attendance-history-btn {
@@ -1549,3 +1549,5 @@ body.delete-popup-active #addClassBtn {
 
 
 /* Support chat styles live in css/supportChat.css (shared by all teacher pages). */
+
+}

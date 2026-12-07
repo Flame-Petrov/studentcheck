@@ -5,72 +5,10 @@
      >= 1024   desktop: fixed white sidebar with vertical nav, canvas offset by it
    All colours, radii, spacing and type sizes are tokens on .tp-app below. */
 
+@layer pages {
+
 /* ---------- Design tokens ---------- */
 
-.tp-app {
-    /* colour */
-    --tp-bg: #F1F6F9;
-    --tp-surface: #FFFFFF;
-    --tp-text: #080F1F;
-    --tp-muted: #747C89;
-    --tp-green: #00A174;
-    --tp-green-hover: #00936A;
-    --tp-green-pressed: #008460;
-    --tp-green-tint: #ECF9F4;
-    --tp-border: #DFE6EC;
-    --tp-surface-hover: #F8FAFC;
-    --tp-surface-pressed: #F2F6F9;
-    --tp-globe: #2B7DE9;
-    --tp-danger: #E5484D;
-    --tp-focus-ring: 0 0 0 3px rgba(0, 161, 116, 0.32);
-
-    /* type */
-    --tp-font: "Inter", "Inter Fallback", "Segoe UI", system-ui, -apple-system, "Roboto", "Noto Sans", Arial, sans-serif;
-    --tp-title-size: clamp(24px, 7vw, 28px);
-    --tp-control-font: 16px;          /* >= 16px so iOS never zooms the search field */
-    --tp-card-title-size: 16px;
-    --tp-control-font-strong: 15px;
-    --tp-nav-font: 12px;
-
-    /* shape */
-    --tp-radius: 12px;
-    --tp-radius-sm: 9px;
-
-    /* motion */
-    --tp-dur: 150ms;
-    --tp-ease: cubic-bezier(0.2, 0, 0, 1);
-
-    /* layout (phone) */
-    --tp-gutter: clamp(16px, 5vw, 22px);
-    --tp-top-pad: 18px;
-    --tp-title-gap-top: 22px;
-    --tp-title-gap-bottom: 14px;
-    --tp-control-h: 46px;
-    --tp-toolbar-gap: 10px;
-    --tp-list-gap-top: 14px;
-    --tp-card-min-h: 54px;
-    --tp-card-gap: 10px;
-    --tp-card-pad-l: 16px;
-    --tp-card-pad-r: 8px;
-    --tp-chevron: 22px;
-    --tp-search-icon: 24px;
-    --tp-search-icon-left: 11px;
-    --tp-search-text-left: 44px;
-    --tp-btn-icon: 22px;
-    --tp-btn-gap: 6px;
-    --tp-bottomnav-h: 60px;
-    --tp-nav-icon: 25px;
-    --tp-logo: 25px;
-    --tp-lang-h: 34px;
-    --tp-lang-font: 14px;
-    --tp-lang-globe: 18px;
-    --tp-lang-chevron: 16px;
-    --tp-sidebar-w: 0px;
-    --tp-content-max: 1040px;
-
-    /* shared.css reads this for the whole page (overlays included) */
-    --app-font-family: var(--tp-font);
-}
 
 /* shared.css gives html and body height:100% + overflow-x:hidden, which turns
    <body> into its own scroll box. Let the document scroll instead (mobile
@@ -155,7 +93,7 @@ body.tp-app :is(.tp-card, .tp-btn-primary, .tp-btn-secondary, .tp-nav-item, .tp-
     position: absolute;
     left: 16px;
     top: -200px;
-    z-index: 10050;
+    z-index: var(--z-top-2);
     padding: 12px 16px;
     border-radius: var(--tp-radius-sm);
     background: var(--tp-text);
@@ -312,7 +250,7 @@ body.tp-app :is(.tp-card, .tp-btn-primary, .tp-btn-secondary, .tp-nav-item, .tp-
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
-    z-index: 60;
+    z-index: var(--z-header);
     min-width: 184px;
     margin: 0;
     padding: 6px;
@@ -641,7 +579,7 @@ body.delete-popup-active #addClassBtn {
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 40;
+    z-index: var(--z-sticky);
     padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     background: var(--tp-surface);
     box-shadow: 0 -1px 0 rgba(8, 15, 31, 0.05), 0 -8px 24px rgba(8, 15, 31, 0.04);
@@ -777,36 +715,6 @@ body.delete-popup-active #addClassBtn {
 /* ---------- Tablet ---------- */
 
 @media (min-width: 720px) {
-    .tp-app {
-        --tp-gutter: clamp(24px, 4vw, 40px);
-        --tp-top-pad: 22px;
-        --tp-title-size: clamp(28px, 3.6vw, 32px);
-        --tp-title-gap-top: 22px;
-        --tp-title-gap-bottom: 18px;
-        --tp-control-h: 48px;
-        --tp-control-font: 16px;
-        --tp-control-font-strong: 15px;
-        --tp-toolbar-gap: 12px;
-        --tp-list-gap-top: 18px;
-        --tp-card-min-h: 60px;
-        --tp-card-gap: 10px;
-        --tp-card-pad-l: 20px;
-        --tp-card-pad-r: 10px;
-        --tp-card-title-size: 16px;
-        --tp-chevron: 24px;
-        --tp-search-icon: 24px;
-        --tp-search-icon-left: 13px;
-        --tp-search-text-left: 46px;
-        --tp-btn-icon: 22px;
-        --tp-btn-gap: 8px;
-        --tp-bottomnav-h: 62px;
-        --tp-nav-icon: 25px;
-        --tp-nav-font: 12.5px;
-        --tp-logo: 26px;
-        --tp-lang-h: 36px;
-        --tp-lang-globe: 19px;
-        --tp-lang-chevron: 17px;
-    }
 
     .tp-toolbar {
         grid-template-columns: minmax(0, 2fr) minmax(max-content, 1fr);
@@ -820,37 +728,6 @@ body.delete-popup-active #addClassBtn {
 /* ---------- Desktop: sidebar ---------- */
 
 @media (min-width: 1024px) {
-    .tp-app {
-        --tp-sidebar-w: clamp(212px, 15vw, 244px);
-        --tp-pad-l: clamp(32px, 3.6vw, 56px);
-        --tp-pad-r: clamp(24px, 2.8vw, 44px);
-        --tp-top-pad: 24px;
-        --tp-title-size: clamp(28px, 2vw, 32px);
-        --tp-title-gap-top: 20px;
-        --tp-title-gap-bottom: 18px;
-        --tp-control-h: 48px;
-        --tp-control-font: 15px;
-        --tp-control-font-strong: 15px;
-        --tp-toolbar-gap: 12px;
-        --tp-list-gap-top: 18px;
-        --tp-card-min-h: 60px;
-        --tp-card-gap: 10px;
-        --tp-card-pad-l: 20px;
-        --tp-card-pad-r: 10px;
-        --tp-card-title-size: 16px;
-        --tp-chevron: 24px;
-        --tp-search-icon: 24px;
-        --tp-search-icon-left: 13px;
-        --tp-search-text-left: 46px;
-        --tp-btn-icon: 22px;
-        --tp-btn-gap: 8px;
-        --tp-nav-icon: 22px;
-        --tp-logo: 28px;
-        --tp-lang-h: 38px;
-        --tp-lang-font: 14px;
-        --tp-lang-globe: 20px;
-        --tp-lang-chevron: 18px;
-    }
 
     .tp-shell {
         display: block;
@@ -862,7 +739,7 @@ body.delete-popup-active #addClassBtn {
         top: 0;
         bottom: 0;
         left: 0;
-        z-index: 40;
+        z-index: var(--z-sticky);
         display: flex;
         flex-direction: column;
         width: var(--tp-sidebar-w);
@@ -1071,10 +948,6 @@ html[data-view="payments"] .tp-view--payments {
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.01em;
-}
-
-.tp-stat-value .sk-inline {
-    height: 0.9em;
 }
 
 .tp-stats-heading {
@@ -1634,7 +1507,7 @@ html[data-view="payments"] .tp-view--payments {
     position: absolute;
     bottom: calc(100% + 6px);
     transform: translateX(-50%);
-    z-index: 2;
+    z-index: var(--z-raised-2);
     width: max-content;
     max-width: min(280px, 100%);
     padding: 6px 10px;
@@ -2043,4 +1916,6 @@ body.tp-app :is(.tp-seg-btn, .tp-back, .tp-trend-bar):not(:disabled):active {
 
 .tp-app .filter-select:hover {
     border-color: #9AA9B6;
+}
+
 }

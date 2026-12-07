@@ -3,8 +3,10 @@
    selectors are scoped to the overlay id so the older .class-options-popup
    rules do not apply. Same visual language as css/addStudentsDialog.css. */
 
+@layer components {
+
 #classOptionsOverlay.overlay {
-    z-index: 1002; /* above the discipline menu; the delete confirmation (1003) sits on top */
+    z-index: var(--z-overlay-3); /* above the discipline menu; the delete confirmation (1003) sits on top */
     padding:
         max(16px, env(safe-area-inset-top, 0px))
         max(16px, env(safe-area-inset-right, 0px))
@@ -367,4 +369,6 @@ body.tp-app #classOptionsOverlay .cod-delete:focus-visible {
     #classOptionsOverlay .cod-row { flex-direction: column; }
     #classOptionsOverlay .cod-rename,
     #classOptionsOverlay .cod-delete { width: 100%; }
+}
+
 }

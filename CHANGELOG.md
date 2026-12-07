@@ -43,6 +43,8 @@ users or maintainers will notice.
 - Module layers are enforced by ESLint and documented in `docs/ARCHITECTURE.md`;
   the core modules are type-checked through JSDoc.
 - Dates are formatted with reused `Intl` formatters.
+- Stylesheets use cascade layers (`css/tokens.css` sets the order and holds all
+  design tokens, including a `--z-*` stacking scale).
 - Line endings normalized to LF (`.gitattributes`).
 - Removed about 60 unused imports and dead helper functions.
 

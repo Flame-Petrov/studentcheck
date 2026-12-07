@@ -7,6 +7,8 @@
    uses fixed column widths, and skeleton rows share the real rows' box (row
    height, padding, separators), so nothing moves when data arrives. */
 
+@layer components {
+
 #manageStudentsOverlay.overlay {
     padding:
         max(16px, env(safe-area-inset-top, 0px))
@@ -317,7 +319,7 @@
 #manageStudentsOverlay .msd-th {
     position: sticky;
     top: 0;
-    z-index: 1;
+    z-index: var(--z-raised);
     height: 40px;
     padding: 0 12px;
     background: #F7F9FB;
@@ -569,4 +571,6 @@ body.tp-app #manageStudentsOverlay :is(.msd-close, .msd-filter-toggle, .msd-rese
     #manageStudentsOverlay .msd-footer { gap: 8px; padding: 14px 20px 16px; }
     #manageStudentsOverlay .msd-back,
     #manageStudentsOverlay .msd-add { padding: 0 14px; }
+}
+
 }

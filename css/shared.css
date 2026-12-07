@@ -3,6 +3,8 @@
    While a web font loads (font-display: swap) the text uses a local font
    resized to the web font's metrics, so nothing shifts when it swaps in.
    Values computed from the font files against Arial (fontaine method). */
+@layer base {
+
 @font-face {
   font-family: "Noto Sans Fallback";
   src: local("Arial"), local("ArialMT"), local("Liberation Sans");
@@ -21,19 +23,6 @@
   line-gap-override: 0%;
 }
 
-:root {
-  /* Change this one variable to update font across the whole app. */
-  --app-font-family: "Noto Sans", "Noto Sans Fallback", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --app-logo-top: 12px;
-  --app-logo-left: 12px;
-  --app-logo-size: 64px;
-  --app-logo-radius: 10px;
-  --app-logo-mobile-top: 10px;
-  --app-logo-mobile-left: 10px;
-  --app-logo-mobile-size: 44px;
-  --app-button-hover-duration: 180ms;
-  --app-button-hover-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
 
 /* Global reset and mobile viewport fixes */
 html, body {
@@ -62,13 +51,6 @@ button {
               border-color 0.2s ease;
 }
 
-button:not(:disabled):not([aria-disabled="true"]):hover {
-  transform: scale(1.025) !important;
-}
-
-button:not(:disabled):not([aria-disabled="true"]):active {
-  transform: translateY(1px) scale(0.99) !important;
-}
 
 /* Shared page width wrapper for auth/home cards */
 .page-container {
@@ -110,7 +92,7 @@ button:not(:disabled):not([aria-disabled="true"]):active {
   border: 2px solid #000000;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(0,0,0,0.12);
-  z-index: 10000;
+  z-index: var(--z-toast);
   overflow: visible;
   -webkit-user-select: none;
   user-select: none;
@@ -162,7 +144,7 @@ body[aria-busy="true"] .language-corner-display {
   color: #111827;
   box-shadow: 0 4px 14px rgba(0,0,0,0.12);
   cursor: pointer;
-  z-index: 10000;
+  z-index: var(--z-toast);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -188,7 +170,7 @@ body[aria-busy="true"] .language-corner-display {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10001;
+  z-index: var(--z-toast-2);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s ease, visibility 0.2s ease;
@@ -264,7 +246,7 @@ body[aria-busy="true"] .language-corner-display {
   color: #ffffff;
   background: #16a34a;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
-  z-index: 10050;
+  z-index: var(--z-top-2);
   font-weight: 600;
   transition: transform 0.4s ease, opacity 0.4s ease;
 }
@@ -308,7 +290,7 @@ body[aria-busy="true"] .language-corner-display {
 .nav-menu-shell {
   position: fixed;
   inset: 0;
-  z-index: 10020;
+  z-index: var(--z-top);
   pointer-events: none;
 }
 
@@ -498,7 +480,7 @@ body[aria-busy="true"] .language-corner-display {
   align-items: center;
   gap: 8px;
   padding: 0 8px;
-  z-index: 10000; /* Same level as navbar logo */
+  z-index: var(--z-toast); /* Same level as navbar logo */
   background: #f3f4f6;
   border: 1px solid #9ca3af; /* Darker gray border */
   border-radius: var(--app-logo-radius);
@@ -674,7 +656,7 @@ input.invalid, select.invalid { border-color: #dc2626 !important; background-col
   border-radius: 16px;
   cursor: pointer;
   box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-  z-index: 100;
+  z-index: var(--z-nav);
   transition: background-color 0.2s ease,
               transform var(--app-button-hover-duration) var(--app-button-hover-ease);
 }
@@ -699,7 +681,8 @@ input.invalid, select.invalid { border-color: #dc2626 !important; background-col
 /* Mobile viewport lock to prevent phantom vertical scrollbars.
    Not for the teacher page (body.tp-app): its views are taller than a phone
    screen and scroll the document (see teacherShell.css); the lock clipped
-   them so Статистика and its detail pages could not be scrolled. */
+   them so Статистика and its detail pages could not be scrolled.
+   The student page's body (body.student-app) is not locked either: it scrolls. */
 @media (max-width: 480px) {
   /* (separate rules: a browser without :has() drops only the html one) */
   html:not(:has(> body.tp-app)) {
@@ -708,7 +691,7 @@ input.invalid, select.invalid { border-color: #dc2626 !important; background-col
     height: 100dvh !important;
     min-height: 100dvh !important;
   }
-  body:not(.tp-app) {
+  body:not(.tp-app):not(.student-app) {
     /* Prefer dynamic viewport units to avoid toolbar resize causing extra height */
     height: 100vh !important;   /* fallback */
     height: 100svh !important;  /* iOS small viewport */
@@ -767,10 +750,6 @@ input.invalid, select.invalid { border-color: #dc2626 !important; background-col
 /* ---------- Hover feedback for every clickable element ----------
    Smooth and quick: one shared timing. :where() keeps this at zero
    specificity, so components that define their own transition keep it. */
-:root {
-  --hover-dur: 160ms;
-  --hover-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
 
 :where(a[href], button, [role="button"], [role="menuitemradio"], [role="tab"], select, summary,
        label:has(> input[type="checkbox"]), label:has(> input[type="radio"])) {
@@ -820,4 +799,21 @@ dialog.overlay[open] {
 dialog.overlay::backdrop,
 dialog.tp-modal-overlay::backdrop {
   background: transparent;
+}
+
+}
+
+/* Global hover/press feedback for every button. It sits in the last layer on
+   purpose: an !important in a later layer is the WEAKEST !important, so any
+   component can still opt out with `transform: … !important` of its own. */
+@layer motion {
+
+button:not(:disabled):not([aria-disabled="true"]):hover {
+  transform: scale(1.025) !important;
+}
+
+button:not(:disabled):not([aria-disabled="true"]):active {
+  transform: translateY(1px) scale(0.99) !important;
+}
+
 }

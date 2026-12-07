@@ -8,6 +8,8 @@
    list scrolls. On very short screens the frame keeps a minimum height and
    the page scrolls a little instead of squeezing the card under the nav. */
 
+@layer components {
+
 /* ---------- View layout ---------- */
 
 html[data-view="chat"] .tp-shell {
@@ -171,4 +173,6 @@ html[data-view="chat"] .tp-view--chat {
 body.tp-app .tp-chat button:not(:disabled):hover,
 body.tp-app .tp-chat button:not(:disabled):active {
     transform: none !important;
+}
+
 }

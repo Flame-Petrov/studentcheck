@@ -3,51 +3,16 @@
    desktop reference (680px panel, 82px rows, 22px labels at 1864px) scaled to
    the dashboard's current size; change the tokens below to rescale. */
 
-.tp-app {
-    --tp-modal-w: 580px;
-    --tp-modal-pad: 36px;
-    --tp-modal-radius: 20px;
-    --tp-modal-title: 26px;
-    --tp-modal-header-gap: 26px;
-    --tp-action-h: 70px;
-    --tp-action-gap: 12px;
-    --tp-action-radius: 12px;
-    --tp-action-pad-l: 22px;
-    --tp-action-pad-r: 18px;
-    --tp-action-icon: 34px;
-    --tp-action-icon-gap: 24px;
-    --tp-action-font: 18px;
-    --tp-action-chevron: 22px;
-    --tp-action-bg: #F1F5F8;
-    --tp-action-bg-hover: #E9EFF4;
-    --tp-action-bg-pressed: #E1E8EE;
-    --tp-backdrop: rgba(30, 41, 56, 0.5);
-    --tp-modal-dur: 180ms;
-}
 
-@media (max-width: 639.98px) {
-    .tp-app {
-        --tp-modal-pad: 20px;
-        --tp-modal-radius: 18px;
-        --tp-modal-title: 22px;
-        --tp-modal-header-gap: 18px;
-        --tp-action-h: 62px;
-        --tp-action-gap: 10px;
-        --tp-action-pad-l: 16px;
-        --tp-action-pad-r: 12px;
-        --tp-action-icon: 28px;
-        --tp-action-icon-gap: 14px;
-        --tp-action-font: 16px;
-        --tp-action-chevron: 20px;
-    }
-}
+
+@layer components {
 
 /* ---------- Overlay (portal child of <body>) ---------- */
 
 .tp-modal-overlay {
     position: fixed;
     inset: 0;
-    z-index: 1000; /* above sidebar, language selector and bottom navigation */
+    z-index: var(--z-overlay); /* above sidebar, language selector and bottom navigation */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -118,7 +83,7 @@
 
 .tp-modal-close {
     position: absolute;
-    z-index: 1;
+    z-index: var(--z-raised);
     /* centred on the first title line, optically at the panel edge */
     top: calc(var(--tp-modal-pad) + (var(--tp-modal-title) * 1.25 - 44px) / 2);
     right: calc(var(--tp-modal-pad) - 10px);
@@ -302,4 +267,6 @@ body.tp-app :is(.tp-action, .tp-modal-close):not(:disabled):active {
         animation-duration: 2.4s !important;
         animation-iteration-count: infinite !important;
     }
+}
+
 }

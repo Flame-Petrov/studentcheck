@@ -1,6 +1,8 @@
 /* Payments page content. The frame (navigation, language, chat) and the
    tokens come from css/teacherShell.css, shared by every teacher page. */
 
+@layer components {
+
 .billing-card {
     max-width: 640px;
     padding: 4px var(--tp-card-pad-l);
@@ -83,4 +85,6 @@
         width: auto;
         min-width: 220px;
     }
+}
+
 }

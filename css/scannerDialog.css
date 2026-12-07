@@ -3,6 +3,8 @@
    the start; the dark placeholder, guides and status are replaced in place by
    the live preview, so nothing moves when the camera starts. */
 
+@layer components {
+
 #scannerOverlay.overlay {
     padding:
         max(16px, env(safe-area-inset-top, 0px))
@@ -194,7 +196,7 @@
 #scannerOverlay .sc-guides {
     position: absolute;
     inset: 16%;
-    z-index: 2;
+    z-index: var(--z-raised-2);
     pointer-events: none;
 }
 
@@ -222,7 +224,7 @@
     position: absolute;
     left: 12px;
     bottom: 12px;
-    z-index: 3;
+    z-index: var(--z-raised-3);
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -258,7 +260,7 @@
 #scannerOverlay .sc-camera-error {
     position: absolute;
     inset: 0;
-    z-index: 4;
+    z-index: var(--z-raised-4);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -411,4 +413,6 @@ body.tp-app #scannerOverlay :is(.sc-close, .sc-retry):focus-visible {
     #scannerOverlay #qr-reader { transition: none; }
     #scannerOverlay .sc-dot,
     #scannerOverlay .sc-feedback-icon .tp-icon { animation: none !important; }
+}
+
 }

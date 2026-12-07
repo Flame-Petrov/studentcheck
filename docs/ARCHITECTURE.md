@@ -94,6 +94,40 @@ Rules:
 - Logout (`clearSessionData` in `shared.js`) wipes both storages except the
   language choice.
 
+## Styles
+
+Plain CSS, no preprocessor. `css/tokens.css` loads first on every page: it
+declares the cascade layer order and holds every design token.
+
+```css
+@layer tokens, base, forms, pages, components, utilities, motion;
+```
+
+| Layer | Files |
+|---|---|
+| `tokens` | `tokens.css`: custom properties only (`--app-*`, `--tp-*`, `--sp-*`, `--sk-*`, `--form-*`, `--z-*`) |
+| `base` | `shared.css`: element defaults, fonts, dialog reset, toasts |
+| `forms` | `registration.css`: cards and form controls reused by several pages |
+| `pages` | one per page: `index.css`, `teacherHomepage.css`, `teacherShell.css`, `studentHomepage.css` |
+| `components` | dialogs and widgets: skeletons, billing, support chat, each dialog's file |
+| `utilities` | reserved for single-purpose helpers (empty for now) |
+| `motion` | the global button hover/press scaling (`shared.css`) |
+
+A later layer wins whatever the selector's specificity, so a component never
+needs `!important` or a longer selector to beat a page rule. Put a rule in the
+layer of the thing it styles: a component variant used on one page (for example
+the statistics skeleton) still lives in the component's file.
+
+`!important` reverses the order: an `!important` in an earlier layer beats one
+in a later layer. The remaining uses are deliberate: the small-screen scroll
+lock and `[hidden]`/`dialog:not([open])` in `base`, reduced-motion overrides, and
+the `transform: none !important` opt-outs from the hover scaling. The scaling
+sits in the last layer (`motion`) so that its `!important` is the weakest one and
+those opt-outs win.
+
+Stacking uses the `--z-*` scale in `tokens.css`; modals do not need it because
+`<dialog>` uses the browser's top layer.
+
 ## Dialogs
 
 Every modal is a native `<dialog>` opened with `showModal()` through

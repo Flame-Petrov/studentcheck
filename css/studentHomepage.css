@@ -2,38 +2,15 @@
    Layout is fluid: the course list/details switch between one and two columns
    with a container query, and navigation moves to a bottom bar on narrow screens. */
 
-:root {
-  --sp-bg: #f4f6fa;
-  --sp-surface: #ffffff;
-  --sp-border: #e2e7ef;
-  --sp-divider: #edf0f5;
-  --sp-text: #0f1b33;
-  --sp-muted: #5b6577;
-  --sp-blue: #1d5bd8;
-  --sp-blue-strong: #1748ad;
-  --sp-blue-tint: #eef4ff;
-  --sp-orange: #e8730c;
-  --sp-badge-bg: #fff1d6;
-  --sp-badge-text: #8a4b00;
-  --sp-green: #1a7f37;
-  --sp-red: #c62828;
-  --sp-track: #e6eaf0;
-  --sp-radius: 14px;
-  --sp-radius-sm: 10px;
-  --sp-shadow: 0 1px 2px rgba(15, 27, 51, 0.04), 0 4px 16px rgba(15, 27, 51, 0.05);
-  --sp-focus: 0 0 0 3px rgba(29, 91, 216, 0.35);
-  --sp-max: 1200px;
-  --sp-gutter: clamp(16px, 4vw, 40px);
-  --sp-header-h: 72px;
-  --sp-bottomnav-h: 64px;
-}
 
-/* shared.css locks page scrolling on small screens; this page scrolls normally */
+@layer pages {
+
+/* This page scrolls normally (shared.css's small-screen scroll lock skips it) */
 html.student-app-root,
 html.student-app-root body.student-app {
-  height: auto !important;
-  min-height: 100% !important;
-  overflow-y: visible !important;
+  height: auto;
+  min-height: 100%;
+  overflow-y: visible;
   overscroll-behavior-y: auto;
 }
 
@@ -76,7 +53,7 @@ body.student-app {
 .sp-header {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--z-sticky);
   background: rgba(255, 255, 255, 0.96);
   border-bottom: 1px solid var(--sp-border);
 }
@@ -925,7 +902,7 @@ html[data-sp-boot="courses"] .student-app .sp-view[data-view="qr"] {
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 40;
+    z-index: var(--z-sticky);
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
@@ -1050,4 +1027,6 @@ html[data-sp-boot="courses"] .student-app .sp-view[data-view="qr"] {
   .student-app button.sp-course:not(:disabled):not([aria-disabled="true"]):hover {
     transform: none !important;
   }
+}
+
 }

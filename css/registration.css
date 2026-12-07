@@ -1,4 +1,6 @@
 /* Reset and base */
+@layer forms {
+
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
@@ -14,7 +16,6 @@ body {
 }
 
 /* Container */
-:root { --form-max-width: 480px; }
 .card {
   width: min(100%, var(--form-max-width));
   max-width: var(--form-max-width);
@@ -25,9 +26,6 @@ body {
 }
 
 /* Slightly widen on very large screens while keeping readable line length */
-@media (min-width: 900px) {
-  :root { --form-max-width: 520px; }
-}
 
 .card-header { padding: 4px 0 10px 0; border-bottom: none; }
 .title { margin: 0; font-size: 1.375rem; font-weight: 700; letter-spacing: 0.2px; }
@@ -125,8 +123,8 @@ body {
   background: rgba(17, 24, 39, 0.6); /* gray-900 @ 60% */
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  /* Must be above the global navbar logo (z-index: 10000 in shared.css) */
-  z-index: 10001;
+  /* Must be above the global navbar logo (--z-toast in shared.css) */
+  z-index: var(--z-toast-2);
   display: none; /* hidden by default; shown when injected */
   align-items: center;
   justify-content: center;
@@ -196,7 +194,7 @@ body {
   border-radius: 8px;
   color: #374151; /* gray-700 */
   transition: background-color 0.18s ease, color 0.18s ease, transform var(--app-button-hover-duration) var(--app-button-hover-ease);
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 
 .toggle-password img {
@@ -221,4 +219,6 @@ body {
 body[aria-busy="true"] .navbar-logo {
   z-index: 0 !important;
   pointer-events: none;
+}
+
 }

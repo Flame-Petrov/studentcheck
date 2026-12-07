@@ -2,10 +2,8 @@
    Loaded in <head> so they paint before any feature JavaScript runs.
    Decorative: containers carry aria-busy and one visually hidden status. */
 
-:root {
-    --sk-base: #E7EDF2;
-    --sk-radius: 8px;
-}
+
+@layer components {
 
 .sk {
     display: block;
@@ -34,6 +32,11 @@
     height: 1em;
     width: var(--sk-w, 5em);
     border-radius: 6px;
+}
+
+/* Statistics summary numbers (teacher page) */
+.tp-stat-value .sk-inline {
+    height: 0.9em;
 }
 
 .sk-dot {
@@ -130,4 +133,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     .sk { animation: none !important; }
+}
+
 }

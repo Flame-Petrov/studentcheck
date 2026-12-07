@@ -4,6 +4,8 @@
    Skeleton rows and real rows share the same box (min-height, padding,
    separator), so swapping them does not move anything. */
 
+@layer components {
+
 #addStudentsClassOverlay.overlay {
     padding:
         max(16px, env(safe-area-inset-top, 0px))
@@ -528,4 +530,6 @@ body.tp-app #addStudentsClassOverlay :is(.asd-close, .asd-filter-toggle, .asd-re
     #addStudentsClassOverlay .asd-submit { padding: 0 14px; }
     #addStudentsClassOverlay .asd-submit { min-width: 0; }
     #addStudentsClassOverlay .asd-count { font-size: 13px; }
+}
+
 }
