@@ -32,6 +32,7 @@ import { showOverlay, hideOverlay, getOverlay, isOverlayVisible } from '../ui/ov
 import { toast as uiToast } from '../ui/toast.js';
 import { updateClassStatusUI } from '../ui/classUI.js';
 import { renderAttendanceForClass } from '../ui/attendanceUI.js';
+import { cloneTemplate } from '../ui/template.js';
 import { getTeacherEmail, SERVER_BASE_URL, ENDPOINTS } from '../config/api.js';
 import { authHeaders } from '../api/authFetch.js';
 
@@ -849,8 +850,17 @@ function showAddStudentsSkeleton(listEl) {
     listEl.classList.remove('is-refreshing');
     listEl.setAttribute('aria-busy', 'true');
     const widths = [['46%', '24%'], ['58%', '22%'], ['38%', '26%'], ['52%', '24%'], ['42%', '22%'], ['55%', '25%']];
-    listEl.innerHTML = `<p class="sk-status-text" role="status">${i18nText('tp_students_loading', 'Зареждане на студентите…')}</p>`
-        + widths.map(([w, f]) => `<div class="asd-skel-row" aria-hidden="true"><span class="sk asd-skel-box"></span><span class="asd-skel-text"><span class="sk sk-line" style="--sk-w:${w}"></span><span class="sk sk-line sk-line--sub" style="--sk-w:${f}"></span></span></div>`).join('');
+    const status = document.createElement('p');
+    status.className = 'sk-status-text';
+    status.setAttribute('role', 'status');
+    status.textContent = i18nText('tp_students_loading', 'Зареждане на студентите…');
+    listEl.replaceChildren(status, ...widths.map((pair) => {
+        const row = cloneTemplate('tplStudentSkeletonRow');
+        row.querySelectorAll('[data-role="skeleton-line"]').forEach((line, i) => {
+            /** @type {HTMLElement} */ (line).style.setProperty('--sk-w', pair[i]);
+        });
+        return row;
+    }));
     addStudentsShownList = false;
 }
 

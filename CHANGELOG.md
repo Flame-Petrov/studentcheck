@@ -46,6 +46,8 @@ users or maintainers will notice.
 - Scripts no longer write inline styles: elements are shown and hidden with the
   `hidden` attribute, the page scroll lock behind dialogs is CSS, and sizes and
   positions go through custom properties.
+- Skeleton cards and rows are cloned from `<template>` elements instead of HTML
+  strings in scripts.
 - Stylesheets use cascade layers (`css/tokens.css` sets the order and holds all
   design tokens, including a `--z-*` stacking scale).
 - Line endings normalized to LF (`.gitattributes`).

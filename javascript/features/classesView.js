@@ -16,6 +16,7 @@ import { renderClassItem, setClassButtonLabel } from '../ui/classUI.js';
 import { setClassId } from '../state/appState.js';
 import { saveClassesMap } from '../storage/classStorage.js';
 import { showLoadError, showStaleNote, hideStaleNote, endBusy } from '../ui/skeleton.js';
+import { cloneTemplate } from '../ui/template.js';
 
 function t(key, fallback) {
     const value = window.i18n?.t?.(key);
@@ -93,11 +94,8 @@ function restoreSkeleton() {
     const list = els.list;
     list.replaceChildren();
     ['46%', '34%', '28%', '52%'].forEach((w) => {
-        const li = document.createElement('li');
-        li.className = 'tp-skel-item';
-        li.dataset.role = 'class-skeleton';
-        li.setAttribute('aria-hidden', 'true');
-        li.innerHTML = `<div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:${w}"></span><span class="sk tp-skel-chevron"></span></div>`;
+        const li = cloneTemplate('tplClassSkeleton');
+        li.querySelector('[data-role="skeleton-line"]')?.style.setProperty('--sk-w', w);
         list.appendChild(li);
     });
     list.setAttribute('aria-busy', 'true');

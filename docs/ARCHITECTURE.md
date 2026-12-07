@@ -141,6 +141,18 @@ Scripts change what is shown through attributes and let CSS do the rest:
   `style.setProperty('--fill', …)` and read by the stylesheet. Never assign
   `element.style.<property>` directly.
 
+### Repeated markup: `<template>`
+
+Markup a script stamps out more than once (skeleton cards and rows) is a
+`<template>` in the page, cloned with `cloneTemplate(id)` from
+`ui/template.js`; per-copy values (skeleton widths) go in through custom
+properties. Rows that carry user data are built with `createElement` and
+`textContent`, never by interpolating into HTML strings.
+
+Menus stay hand-built ARIA menus (`ui/languageSelect.js`): the Popover API's
+top layer would need CSS anchor positioning to sit under its button, which not
+every supported browser has yet.
+
 Stacking uses the `--z-*` scale in `tokens.css`; modals do not need it because
 `<dialog>` uses the browser's top layer.
 

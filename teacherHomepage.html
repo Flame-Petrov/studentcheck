@@ -73,6 +73,7 @@
     <link rel="modulepreload" href="javascript/ui/rowReveal.js">
     <link rel="modulepreload" href="javascript/ui/skeleton.js">
     <link rel="modulepreload" href="javascript/ui/teacherShell.js">
+    <link rel="modulepreload" href="javascript/ui/template.js">
     <link rel="modulepreload" href="javascript/ui/toast.js">
     <link rel="modulepreload" href="javascript/utils/format.js">
     <link rel="modulepreload" href="javascript/utils/helpers.js">
@@ -107,6 +108,15 @@
         <symbol id="tp-i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
         <symbol id="tp-i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
     </svg>
+
+    <!-- Markup that scripts repeat (javascript/ui/template.js). The pages also
+         contain static copies of these so they paint before any JavaScript. -->
+    <template id="tplClassSkeleton">
+        <li class="tp-skel-item" data-role="class-skeleton" aria-hidden="true"><div class="tp-card tp-card--skeleton"><span class="sk sk-line" data-role="skeleton-line"></span><span class="sk tp-skel-chevron"></span></div></li>
+    </template>
+    <template id="tplStudentSkeletonRow">
+        <div class="asd-skel-row" aria-hidden="true"><span class="sk asd-skel-box"></span><span class="asd-skel-text"><span class="sk sk-line" data-role="skeleton-line"></span><span class="sk sk-line sk-line--sub" data-role="skeleton-line"></span></span></div>
+    </template>
 
     <a class="tp-skip-link" id="tpSkipLink" href="#mainContainer">Към съдържанието</a>
 
