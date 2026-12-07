@@ -30,6 +30,17 @@ export const ENDPOINTS = {
     // Fixed: Added missing endpoint for class attendance summary
     classAttendanceSummary: (/** @type {string | number} */ classId) => `/attendance/summary?class_id=${classId}`,
     statisticsStudents: '/statistics/students',
+    // Assistants (Асистент): the teacher's own (GET ?search=, POST, PUT, DELETE)
+    assistants: '/assistants',
+    // A class's assistants: GET ?class_id=, POST / DELETE { class_id, assistant_id }
+    classAssistants: '/classes/assistants',
+    // История на занятията (teacher and assigned assistants)
+    classLessons: (/** @type {string | number} */ classId) => `/classes/lessons?class_id=${encodeURIComponent(String(classId))}`,
+    classLessonDetail: (/** @type {string | number} */ classId, /** @type {string | number} */ lessonId) =>
+        `/classes/lessons/detail?class_id=${encodeURIComponent(String(classId))}&lesson_id=${encodeURIComponent(String(lessonId))}`,
+    // Own account (assistant Профил) and password change (assistants only)
+    account: '/account',
+    accountPassword: '/account/password',
     attendanceTimestamps: (/** @type {string | number} */ classId) => `/attendance/timestamps?class_id=${classId}`,
     /**
      * @param {string | number | null | undefined} classId

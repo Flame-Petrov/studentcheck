@@ -5,6 +5,8 @@
  */
 export const AUTH_TOKEN_KEY = 'auth.teacher.token';
 export const AUTH_EXPIRES_AT_KEY = 'auth.teacher.expiresAt';
+/** 'teacher' or 'assistant' (Асистент): both use the teacher page and the same token key */
+export const AUTH_ROLE_KEY = 'auth.teacher.role';
 export const STUDENT_TOKEN_KEY = 'auth.student.token';
 export const STUDENT_EXPIRES_AT_KEY = 'auth.student.expiresAt';
 
@@ -71,6 +73,7 @@ export function clearAuthState() {
     try {
         sessionStorage.removeItem(AUTH_TOKEN_KEY);
         sessionStorage.removeItem(AUTH_EXPIRES_AT_KEY);
+        sessionStorage.removeItem(AUTH_ROLE_KEY);
         LEGACY_TOKEN_KEYS.forEach((legacyKey) => sessionStorage.removeItem(legacyKey));
         LEGACY_TOKEN_KEYS.forEach((legacyKey) => localStorage.removeItem(legacyKey));
         sessionStorage.removeItem('teacherData');
@@ -79,6 +82,24 @@ export function clearAuthState() {
         const clearSessionData = /** @type {(() => void) | undefined} */ (window.clearSessionData);
         if (typeof clearSessionData === 'function') clearSessionData();
     } catch (_) {}
+}
+
+/**
+ * Role of the signed-in teacher-page user. An assistant sees the teacher page
+ * without what only the teacher may do (javascript/boot/teacher-head.js marks
+ * <html data-account-role> before first paint; the server enforces it).
+ * @returns {'teacher' | 'assistant'}
+ */
+export function getAccountRole() {
+    try {
+        return sessionStorage.getItem(AUTH_ROLE_KEY) === 'assistant' ? 'assistant' : 'teacher';
+    } catch (_) {
+        return 'teacher';
+    }
+}
+
+export function isAssistantAccount() {
+    return getAccountRole() === 'assistant';
 }
 
 export function bootstrapTeacherAuthState() {

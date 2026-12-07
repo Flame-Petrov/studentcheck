@@ -23,7 +23,11 @@ import { clearAllCaches } from './storage/cache.js';
 import { initClassSearch } from './features/classSearch.js';
 import { getTeacherEmail } from './config/api.js';
 import { VENDOR } from './config/vendor.js';
-import { bootstrapTeacherAuthState, clearAuthState } from './auth/authStore.js';
+import { bootstrapTeacherAuthState, clearAuthState, isAssistantAccount } from './auth/authStore.js';
+import { showAssistantsView } from './features/assistantsView.js';
+import { showProfileView } from './features/profileView.js';
+import { openClassAssistantsDialog, closeClassAssistantsDialog, isClassAssistantsDialogOpen } from './features/classAssistantsDialog.js';
+import { openLessonHistoryDialog, closeLessonHistoryDialog, isLessonHistoryDialogOpen } from './features/lessonHistoryDialog.js';
 
 import { fetchClassStudents } from './api/classApi.js';
 import {
@@ -82,22 +86,36 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.location.replace('index.html');
     });
 
-    // ===== SHELL + VIEW ROUTER (Дисциплини / Статистика / Плащания / Чат in one document) =====
+    // ===== SHELL + VIEW ROUTER (Дисциплини / Асистенти / Статистика / Плащания / Чат / Профил in one document) =====
     // The frame stays mounted; views switch in place via the History API, so
     // direct links (teacherHomepage.html#payments), refresh, Back/Forward and
     // "open in new tab" all keep working.
+    // An assistant (Асистент) uses the same page: no Асистенти / Плащания, but a
+    // Профил; the class menu leaves out what only the teacher may do. The
+    // markup for each role is gated in CSS (data-account-role on <html>).
+    const assistantMode = isAssistantAccount();
     const VIEWS = {
         classes: { titleKey: 'classes', fallback: 'Дисциплини', heading: 'classesTitle' },
         statistics: { titleKey: 'tp_nav_statistics', fallback: 'Статистика', heading: 'statisticsTitle' },
-        payments: { titleKey: 'billing_title', fallback: 'Плащания', heading: 'billingTitle' },
-        chat: { titleKey: 'tp_nav_chat', fallback: 'Чат', heading: 'chatTitle' }
+        chat: { titleKey: 'tp_nav_chat', fallback: 'Чат', heading: 'chatTitle' },
+        ...(assistantMode
+            ? { profile: { titleKey: 'prf_nav', fallback: 'Профил', heading: 'profileTitle' } }
+            : {
+                payments: { titleKey: 'billing_title', fallback: 'Плащания', heading: 'billingTitle' },
+                assistants: { titleKey: 'ast_nav', fallback: 'Асистенти', heading: 'assistantsTitle' }
+            })
     };
     const viewFromLocation = () => {
-        if (location.hash === '#payments') return 'payments';
+        const hash = location.hash;
+        let view = 'classes';
+        if (hash === '#payments') view = 'payments';
         // #statistics and its sub-routes (#statistics/student/<id>)
-        if (location.hash.startsWith('#statistics')) return 'statistics';
-        if (location.hash === '#chat') return 'chat';
-        return 'classes';
+        else if (hash.startsWith('#statistics')) view = 'statistics';
+        else if (hash === '#chat') view = 'chat';
+        else if (hash === '#assistants') view = 'assistants';
+        else if (hash === '#profile') view = 'profile';
+        // The other role's pages open the class list
+        return VIEWS[view] ? view : 'classes';
     };
     let currentView = null;
     const scrollByView = {};
@@ -105,9 +123,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const shell = initTeacherShell({
         onNavigate: (view) => goToView(view),
         onIntent: (view) => {
-            if (view === 'payments') prefetchBilling();
+            if (view === 'payments' && !assistantMode) prefetchBilling();
             if (view === 'statistics') prefetchStatistics();
         }
+    });
+    // Links inside dialogs (e.g. "Създай асистент") navigate through the router
+    document.addEventListener('app:navigate', (e) => {
+        const view = /** @type {CustomEvent} */ (e).detail?.view;
+        if (view) goToView(view);
     });
     initSupportChat();
 
@@ -121,6 +144,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         // A route change must not leave dialogs of the old view on top
         if (typeof closeReadyClassPopup === 'function') closeReadyClassPopup();
         if (isOverlayVisible('classOptionsOverlay')) closeClassOptionsOverlay({ restoreFocus: false });
+        if (isClassAssistantsDialogOpen()) closeClassAssistantsDialog({ restoreFocus: false });
+        if (isLessonHistoryDialogOpen()) closeLessonHistoryDialog({ restoreFocus: false });
         const scanner = getOverlay('scannerOverlay');
         if (isOverlayVisible(scanner)) {
             // Keep the scan as a draft and release the camera
@@ -134,6 +159,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (view === 'payments') showBillingView();
         else if (view === 'statistics') showStatisticsView();
         else if (view === 'chat') showSupportChat();
+        else if (view === 'assistants') showAssistantsView();
+        else if (view === 'profile') showProfileView();
         else {
             loadClassList();
             syncClassesRoute();
@@ -297,6 +324,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const disciplineModal = createDisciplineActionsModal({
         root: getOverlay('readyClassPopupOverlay'),
+        assistant: assistantMode,
         onManageStudents: (d) => {
             selectDiscipline(d);
             return openManageStudentsOverlay(d.name);
@@ -319,6 +347,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             selectDiscipline(d);
             // id + name come from the class list: the dialog opens filled in
             openClassOptionsOverlay(d.name, { classId: d.id, opener: findCardById(d.id) });
+        },
+        // Teacher only (left out of an assistant's menu)
+        onManageAssistants: (d) => {
+            selectDiscipline(d);
+            openClassAssistantsDialog(d, { opener: findCardById(d.id), onBack: () => openReadyClassPopup(d.name) });
+        },
+        onLessonHistory: (d) => {
+            selectDiscipline(d);
+            openLessonHistoryDialog(d, { opener: findCardById(d.id), onBack: () => openReadyClassPopup(d.name) });
         },
     });
 
@@ -554,6 +591,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     function attachUnreadyDeleteLongPress(btn) {
+        // Only the teacher may delete a class
+        if (assistantMode) return;
         if (!btn || btn.dataset.longPressBound === 'true') return;
         btn.dataset.longPressBound = 'true';
 
@@ -632,7 +671,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (currentView !== 'classes') {
         // Opened on Плащания: warm the class list once the page is idle
         whenIdle(() => loadClassList());
-    } else if (canPrefetch()) {
+    } else if (canPrefetch() && !assistantMode) {
         whenIdle(() => prefetchBilling(), 4000);
     }
 
@@ -662,7 +701,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const view = viewFromLocation();
         if (view !== currentView) applyView(view);
         else if (view === 'classes') loadClassList();
-        onBillingPageRestored();
+        if (!assistantMode) onBillingPageRestored();
         updateClassDraftBadges();
     });
 

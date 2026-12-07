@@ -7,6 +7,9 @@
  *       onStartScanner(d),
  *       onExportAttendance(d),      // opens the export dialog (the menu closes, like the other actions)
  *       onOptions(d),
+ *       onManageAssistants(d),      // teacher only
+ *       onLessonHistory(d),         // История на занятията
+ *       assistant,                  // true: an assistant's menu (no Опции / assistants; "Студенти")
  *   });
  *   modal.open({ id, name }, { opener });   modal.close();   modal.isOpen();
  *
@@ -27,12 +30,17 @@ import { toast } from './toast.js';
 
 const TRANSITION_MS = 180;
 
-const ACTIONS = [
-    { key: 'manage', id: 'manageStudentsBtn', icon: 'tp-i-users', i18n: 'manage_students', label: 'Управление на студенти', chevron: true },
+// teacherOnly: left out of an assistant's menu (the server refuses those actions too).
+// assistantI18n / assistantLabel: the row's text in an assistant's menu.
+const ALL_ACTIONS = [
+    { key: 'manage', id: 'manageStudentsBtn', icon: 'tp-i-users', i18n: 'manage_students', label: 'Управление на студенти', chevron: true,
+        assistantI18n: 'tp_students_readonly', assistantLabel: 'Студенти' },
+    { key: 'assistants', id: 'manageAssistantsBtn', icon: 'tp-i-assistant', i18n: 'manage_assistants', label: 'Управление на асистенти', chevron: true, teacherOnly: true },
     { key: 'scanner', id: 'startScannerBtn', icon: 'tp-i-scan', i18n: 'start_scanner', label: 'Стартирай скенер', primary: true },
+    { key: 'history', id: 'lessonHistoryBtn', icon: 'tp-i-history', i18n: 'lesson_history', label: 'История на занятията', chevron: true },
     // Opens the export dialog (javascript/features/export.js), which shows progress and the result
     { key: 'export', id: 'downloadAttendanceTableBtn', icon: 'tp-i-download', i18n: 'download_attendance_table', label: 'Изтегли таблица с присъствия' },
-    { key: 'options', id: 'classOptionsBtn', icon: 'tp-i-settings', i18n: 'options', label: 'Опции', chevron: true },
+    { key: 'options', id: 'classOptionsBtn', icon: 'tp-i-settings', i18n: 'options', label: 'Опции', chevron: true, teacherOnly: true },
 ];
 
 function t(key, fallback) {
@@ -58,10 +66,19 @@ export function actionRowHTML({ id, icon: iconId, label, primary = false, chevro
         </li>`;
 }
 
-export function createDisciplineActionsModal({ root, onManageStudents, onStartScanner, onExportAttendance, onOptions, prepare = {} } = {}) {
+export function createDisciplineActionsModal({
+    root, onManageStudents, onStartScanner, onExportAttendance, onOptions, onManageAssistants, onLessonHistory,
+    assistant = false, prepare = {},
+} = {}) {
     if (!root) throw new Error('DisciplineActionsModal: root element is required');
 
-    const handlers = { manage: onManageStudents, scanner: onStartScanner, export: onExportAttendance, options: onOptions };
+    const handlers = {
+        manage: onManageStudents, assistants: onManageAssistants, scanner: onStartScanner,
+        history: onLessonHistory, export: onExportAttendance, options: onOptions,
+    };
+    const ACTIONS = ALL_ACTIONS
+        .filter((a) => !(assistant && a.teacherOnly))
+        .map((a) => (assistant && a.assistantI18n ? { ...a, i18n: a.assistantI18n, label: a.assistantLabel } : a));
 
     // Portal: a direct child of <body>, so no container clips it and the rest of
     // the page can be made inert while it is open.

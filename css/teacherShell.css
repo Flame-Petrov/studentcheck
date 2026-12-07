@@ -858,7 +858,7 @@ body.delete-popup-active #addClassBtn {
     }
 }
 
-/* ---------- Views (one teacher document: Дисциплини / Статистика / Плащания / Чат) ---------- */
+/* ---------- Views (one teacher document: Дисциплини / Асистенти / Статистика / Плащания / Чат / Профил) ---------- */
 /* <html data-view> is set by an inline script before first paint and then by
    the router, so the right view shows immediately on direct links/refresh. */
 
@@ -866,9 +866,11 @@ body.delete-popup-active #addClassBtn {
     display: none;
 }
 
-html:not([data-view="payments"]):not([data-view="statistics"]):not([data-view="chat"]) .tp-view--classes,
+html:not([data-view="payments"]):not([data-view="statistics"]):not([data-view="chat"]):not([data-view="assistants"]):not([data-view="profile"]) .tp-view--classes,
 html[data-view="statistics"] .tp-view--statistics,
-html[data-view="payments"] .tp-view--payments {
+html[data-view="payments"] .tp-view--payments,
+html[data-view="assistants"] .tp-view--assistants,
+html[data-view="profile"] .tp-view--profile {
     display: block;
 }
 /* Чат is a flex column; its layout lives in css/supportChat.css */

@@ -9,7 +9,7 @@ import { API_ORIGIN, createMockState, installMockApi, loginAs } from './mock-api
  *   api: MockState,
  *   problems: string[],
  *   allowConsoleErrors: (pattern: RegExp) => void,
- *   signIn: (role: 'teacher' | 'student') => Promise<void>,
+ *   signIn: (role: 'teacher' | 'assistant' | 'student') => Promise<void>,
  *   mockOptions: { now?: number },
  * }} Fixtures
  */

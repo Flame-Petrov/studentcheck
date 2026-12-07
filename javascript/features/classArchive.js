@@ -53,7 +53,8 @@ function countText(n, oneKey, oneFallback, manyKey, manyFallback) {
 }
 
 export function isArchiveRoute() {
-    return location.hash === ARCHIVE_HASH;
+    // The archive is the teacher's: an assistant's #archive shows the class list
+    return location.hash === ARCHIVE_HASH && document.documentElement.getAttribute('data-account-role') !== 'assistant';
 }
 
 const dom = {};

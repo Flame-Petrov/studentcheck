@@ -86,6 +86,9 @@ function sync(classes) {
 
     saveClassesMap(new Map(classes.map((c) => [c.id, c.name])));
     if (els.none) els.none.hidden = classes.length > 0;
+    // An assistant's own empty text (only one of the two is ever shown, see css/assistants.css)
+    const noneAssistant = document.getElementById('classListNoneAssistant');
+    if (noneAssistant) noneAssistant.hidden = classes.length > 0;
     rendered = true;
     options.onRendered?.();
 }

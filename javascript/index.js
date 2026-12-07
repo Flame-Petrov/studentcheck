@@ -5,6 +5,7 @@ import { canPrefetch, prefetchUrl } from './utils/prefetch.js';
 
 const AUTH_TOKEN_KEY = 'auth.teacher.token';
 const AUTH_EXPIRES_AT_KEY = 'auth.teacher.expiresAt';
+const AUTH_ROLE_KEY = 'auth.teacher.role';
 
 function normalizeToken(value) {
     const raw = String(value || '').trim();
@@ -114,13 +115,16 @@ async function handleTeacherLogin(email, password) {
         const token = normalizeToken(data?.token || data?.accessToken || data?.data?.token || data?.data?.accessToken || '');
         
         if (data.loginSuccess && token) {
-            window.prepareSessionFor?.(`teacher:${normalizedEmail}`);
+            // Teachers and assistants (Асистент) log in here; the server says which
+            const role = data.role === 'assistant' ? 'assistant' : 'teacher';
+            window.prepareSessionFor?.(`${role}:${normalizedEmail}`);
             try {
                 const now = Date.now();
                 const expiresAt = now + (Number(data.expiresIn || 0) * 1000);
                 sessionStorage.setItem('teacherData', JSON.stringify({ email: normalizedEmail }));
                 sessionStorage.setItem(AUTH_TOKEN_KEY, token);
                 sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(expiresAt));
+                sessionStorage.setItem(AUTH_ROLE_KEY, role);
                 
                 ['authToken', 'token', 'accessToken', 'jwt'].forEach((k) => {
                     sessionStorage.removeItem(k);

@@ -25,12 +25,14 @@
     <link rel="stylesheet" href="css/manageStudentsDialog.css?v=1.0.1">
     <link rel="stylesheet" href="css/classOptionsDialog.css?v=1.2.0">
     <link rel="stylesheet" href="css/classArchive.css?v=1.0.0">
+    <link rel="stylesheet" href="css/assistants.css?v=1.0.0">
     <link rel="stylesheet" href="css/exportDialog.css?v=1.0.0">
     <link rel="stylesheet" href="css/studentDetailsDialog.css?v=1.0.0">
     <link rel="stylesheet" href="css/scannerDialog.css?v=1.0.0">
     <!-- Every module of this page, fetched in parallel (scripts/modulepreload.js keeps this list current) -->
     <!-- modulepreload:start -->
     <link rel="modulepreload" href="javascript/teacherHomepage.js">
+    <link rel="modulepreload" href="javascript/api/assistantApi.js">
     <link rel="modulepreload" href="javascript/api/attendanceApi.js">
     <link rel="modulepreload" href="javascript/api/authFetch.js">
     <link rel="modulepreload" href="javascript/api/classApi.js">
@@ -43,16 +45,20 @@
     <link rel="modulepreload" href="javascript/data/classesStore.js">
     <link rel="modulepreload" href="javascript/data/rosterStore.js">
     <link rel="modulepreload" href="javascript/data/studentsStore.js">
+    <link rel="modulepreload" href="javascript/features/assistantsView.js">
     <link rel="modulepreload" href="javascript/features/attendance.js">
     <link rel="modulepreload" href="javascript/features/billingView.js">
     <link rel="modulepreload" href="javascript/features/chatSupport.js">
     <link rel="modulepreload" href="javascript/features/classArchive.js">
+    <link rel="modulepreload" href="javascript/features/classAssistantsDialog.js">
     <link rel="modulepreload" href="javascript/features/classCreation.js">
     <link rel="modulepreload" href="javascript/features/classManagement.js">
     <link rel="modulepreload" href="javascript/features/classSearch.js">
     <link rel="modulepreload" href="javascript/features/classesView.js">
     <link rel="modulepreload" href="javascript/features/export.js">
+    <link rel="modulepreload" href="javascript/features/lessonHistoryDialog.js">
     <link rel="modulepreload" href="javascript/features/manageStudentsDialog.js">
+    <link rel="modulepreload" href="javascript/features/profileView.js">
     <link rel="modulepreload" href="javascript/features/scanner.js">
     <link rel="modulepreload" href="javascript/features/statisticsView.js">
     <link rel="modulepreload" href="javascript/features/studentDetailsDialog.js">
@@ -105,6 +111,10 @@
         <symbol id="tp-i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
         <symbol id="tp-i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
         <symbol id="tp-i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+        <symbol id="tp-i-assistant" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></symbol>
+        <symbol id="tp-i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+        <symbol id="tp-i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+        <symbol id="tp-i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
         <symbol id="tp-i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
         <symbol id="tp-i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
     </svg>
@@ -135,17 +145,27 @@
                         <svg class="tp-icon tp-nav-icon" aria-hidden="true"><use href="#tp-i-cap"/></svg>
                         <span class="tp-nav-label" id="tpNavClasses">Дисциплини</span>
                     </a></li>
+                    <!-- Teacher only: the assistants this teacher created (javascript/features/assistantsView.js) -->
+                    <li data-teacher-only><a class="tp-nav-item" data-role="nav-item" href="teacherHomepage.html#assistants" data-view="assistants">
+                        <svg class="tp-icon tp-nav-icon" aria-hidden="true"><use href="#tp-i-assistant"/></svg>
+                        <span class="tp-nav-label" id="tpNavAssistants" data-i18n="ast_nav">Асистенти</span>
+                    </a></li>
                     <li><a class="tp-nav-item" data-role="nav-item" href="teacherHomepage.html#statistics" data-view="statistics">
                         <svg class="tp-icon tp-nav-icon" aria-hidden="true"><use href="#tp-i-chart"/></svg>
                         <span class="tp-nav-label" id="tpNavStatistics">Статистика</span>
                     </a></li>
-                    <li><a class="tp-nav-item" data-role="nav-item" href="teacherHomepage.html#payments" data-view="payments">
+                    <li data-teacher-only><a class="tp-nav-item" data-role="nav-item" href="teacherHomepage.html#payments" data-view="payments">
                         <svg class="tp-icon tp-nav-icon" aria-hidden="true"><use href="#tp-i-currency"/></svg>
                         <span class="tp-nav-label" id="tpNavPayments">Плащания</span>
                     </a></li>
                     <li><a class="tp-nav-item" data-role="nav-item" href="teacherHomepage.html#chat" data-view="chat">
                         <svg class="tp-icon tp-nav-icon" aria-hidden="true"><use href="#tp-i-chat"/></svg>
                         <span class="tp-nav-label" id="tpNavChat">Чат</span>
+                    </a></li>
+                    <!-- Assistant only: own account and password (javascript/features/profileView.js) -->
+                    <li data-assistant-only><a class="tp-nav-item" data-role="nav-item" href="teacherHomepage.html#profile" data-view="profile">
+                        <svg class="tp-icon tp-nav-icon" aria-hidden="true"><use href="#tp-i-user"/></svg>
+                        <span class="tp-nav-label" id="tpNavProfile" data-i18n="prf_nav">Профил</span>
                     </a></li>
                 </ul>
             </nav>
@@ -443,7 +463,7 @@
 
                 <div class="msd-footer">
                     <button type="button" id="backToReadyBtn" class="tp-btn-secondary msd-back">Назад</button>
-                    <button type="button" id="addStudentManageBtn" class="tp-btn-primary msd-add">
+                    <button type="button" id="addStudentManageBtn" class="tp-btn-primary msd-add" data-teacher-only>
                         <svg class="tp-icon tp-btn-icon" aria-hidden="true"><use href="#tp-i-plus"/></svg>
                         <span id="addStudentManageLabel">Добави студенти</span>
                     </button>
@@ -529,6 +549,110 @@
                         <button type="submit" class="rnd-submit" id="restoreNameSubmit">Възстанови</button>
                     </div>
                 </form>
+            </div>
+        </dialog>
+
+        <!-- Assistant create / edit (teacher only; javascript/features/assistantsView.js) -->
+        <dialog class="overlay" id="assistantFormOverlay" aria-labelledby="assistantFormTitle">
+            <form class="afd-dialog" data-role="dialog-panel" id="assistantForm" tabindex="-1" novalidate>
+                <h2 class="afd-title" id="assistantFormTitle">Нов асистент</h2>
+                <p class="afd-text" id="assistantFormText" data-i18n="ast_form_text">Асистентът влиза с този имейл и парола. Предайте му паролата.</p>
+
+                <label class="afd-label" for="assistantNameInput" data-i18n="ast_field_name">Име и фамилия</label>
+                <input class="afd-input" id="assistantNameInput" type="text" maxlength="120" autocomplete="off" spellcheck="false">
+
+                <label class="afd-label" for="assistantEmailInput" data-i18n="ast_field_email">Имейл (за вход)</label>
+                <input class="afd-input" id="assistantEmailInput" type="email" autocomplete="off" spellcheck="false" inputmode="email">
+
+                <label class="afd-label" for="assistantPasswordInput" id="assistantPasswordLabel">Парола</label>
+                <div class="afd-password">
+                    <input class="afd-input" id="assistantPasswordInput" type="password" autocomplete="new-password" aria-describedby="assistantPasswordHint">
+                    <button type="button" class="afd-reveal" id="assistantPasswordReveal" aria-pressed="false" data-i18n="ast_show_password">Покажи</button>
+                </div>
+                <p class="afd-hint" id="assistantPasswordHint">Поне 8 символа, с латинска буква и цифра.</p>
+
+                <p class="afd-error" id="assistantFormError" role="alert" hidden></p>
+                <div class="afd-actions">
+                    <button type="button" class="afd-cancel" id="assistantFormCancel" data-i18n="arc_cancel">Отказ</button>
+                    <button type="submit" class="afd-submit" id="assistantFormSubmit">Създай</button>
+                </div>
+            </form>
+        </dialog>
+
+        <!-- "Управление на асистенти" of one class (teacher only; javascript/features/classAssistantsDialog.js) -->
+        <dialog class="overlay" id="classAssistantsOverlay" aria-labelledby="classAssistantsTitle" aria-describedby="classAssistantsClassName">
+            <div class="cad-dialog" data-role="dialog-panel" tabindex="-1">
+                <div class="cad-header">
+                    <div class="cad-heading">
+                        <h2 class="cad-title" id="classAssistantsTitle" data-i18n="manage_assistants">Управление на асистенти</h2>
+                        <p class="cad-desc" id="classAssistantsClassName"></p>
+                    </div>
+                    <button type="button" class="cad-close" id="classAssistantsClose" data-i18n-attr="aria-label:close" aria-label="Затвори">
+                        <svg class="tp-icon" aria-hidden="true"><use href="#tp-i-close"/></svg>
+                    </button>
+                </div>
+                <div class="cad-scroll">
+                    <h3 class="cad-subtitle" id="classAssistantsAssignedTitle" data-i18n="cad_assigned">В дисциплината</h3>
+                    <ul class="cad-list" id="classAssistantsAssigned" aria-labelledby="classAssistantsAssignedTitle" aria-busy="true"></ul>
+                    <p class="cad-empty" id="classAssistantsAssignedEmpty" hidden data-i18n="cad_assigned_empty">Все още няма асистенти в тази дисциплина.</p>
+
+                    <h3 class="cad-subtitle" id="classAssistantsSearchTitle" data-i18n="cad_add">Добавяне на асистент</h3>
+                    <div class="cad-search" role="search">
+                        <label class="tp-visually-hidden" for="classAssistantsSearch" data-i18n="ast_search_label">Търси асистент</label>
+                        <svg class="tp-icon cad-search-icon" aria-hidden="true"><use href="#tp-i-search"/></svg>
+                        <input class="cad-search-input" id="classAssistantsSearch" type="search" placeholder="Търси по име, имейл или дисциплина" data-i18n-attr="placeholder:ast_search_placeholder" autocomplete="off" spellcheck="false" aria-controls="classAssistantsResults">
+                    </div>
+                    <ul class="cad-list" id="classAssistantsResults" aria-labelledby="classAssistantsSearchTitle"></ul>
+                    <div class="cad-empty" id="classAssistantsResultsEmpty" hidden></div>
+                    <p class="tp-visually-hidden" id="classAssistantsLive" role="status" aria-live="polite"></p>
+                </div>
+                <p class="cad-error" id="classAssistantsError" role="alert" hidden></p>
+                <div class="cad-footer">
+                    <button type="button" class="tp-btn-secondary cad-back" id="classAssistantsBack" data-i18n="back">Назад</button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- "История на занятията": the class's lessons, then one lesson's students
+             (teacher and assistants; javascript/features/lessonHistoryDialog.js) -->
+        <dialog class="overlay" id="lessonHistoryOverlay" aria-labelledby="lessonHistoryTitle" aria-describedby="lessonHistoryClassName">
+            <div class="lhd-dialog" data-role="dialog-panel" tabindex="-1" data-view="list">
+                <div class="lhd-header">
+                    <div class="lhd-heading">
+                        <h2 class="lhd-title" id="lessonHistoryTitle" tabindex="-1">История на занятията</h2>
+                        <p class="lhd-desc" id="lessonHistoryClassName"></p>
+                    </div>
+                    <button type="button" class="lhd-close" id="lessonHistoryClose" data-i18n-attr="aria-label:close" aria-label="Затвори">
+                        <svg class="tp-icon" aria-hidden="true"><use href="#tp-i-close"/></svg>
+                    </button>
+                </div>
+                <div class="lhd-scroll" id="lessonHistoryScroll">
+                    <section class="lhd-view lhd-view--list" aria-labelledby="lessonHistoryTitle">
+                        <ul class="lhd-list" id="lessonHistoryList" aria-busy="true"></ul>
+                        <div class="lhd-state" id="lessonHistoryState" hidden></div>
+                    </section>
+                    <section class="lhd-view lhd-view--detail" aria-labelledby="lessonDetailTitle">
+                        <div class="lhd-summary" id="lessonDetailSummary">
+                            <h3 class="lhd-detail-title" id="lessonDetailTitle"></h3>
+                            <dl class="lhd-facts" id="lessonDetailFacts"></dl>
+                        </div>
+                        <table class="lhd-table" id="lessonDetailTable" aria-labelledby="lessonDetailTitle">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="lhd-th lhd-th--name" data-i18n="lhd_col_student">Студент</th>
+                                    <th scope="col" class="lhd-th lhd-th--fn" data-i18n="lhd_col_fn">Фак. №</th>
+                                    <th scope="col" class="lhd-th lhd-th--status" data-i18n="lhd_col_status">Статус</th>
+                                    <th scope="col" class="lhd-th lhd-th--time" data-i18n="lhd_col_scanned">Сканиран</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lessonDetailRows"></tbody>
+                        </table>
+                        <div class="lhd-state" id="lessonDetailState" hidden></div>
+                    </section>
+                </div>
+                <div class="lhd-footer">
+                    <button type="button" class="tp-btn-secondary lhd-back" id="lessonHistoryBack" data-i18n="back">Назад</button>
+                </div>
             </div>
         </dialog>
 
@@ -624,7 +748,7 @@
                     <hr class="sdd-divider">
 
                     <div class="sdd-footer">
-                        <button type="button" class="sdd-remove" id="studentDetailsRemoveBtn">
+                        <button type="button" class="sdd-remove" id="studentDetailsRemoveBtn" data-teacher-only>
                             <svg class="tp-icon" aria-hidden="true"><use href="#tp-i-trash"/></svg>
                             <span id="studentDetailsRemoveLabel">Премахни от дисциплината</span>
                         </button>
@@ -819,7 +943,7 @@
         <section class="tp-page tp-view tp-view--classes" id="classesSection" aria-labelledby="classesTitle">
             <div class="tp-title-row">
                 <h1 class="tp-title" id="classesTitle" tabindex="-1">Дисциплини</h1>
-                <a class="tp-archive-link" id="archiveLink" href="#archive">
+                <a class="tp-archive-link" id="archiveLink" href="#archive" data-teacher-only>
                     <svg class="tp-icon" aria-hidden="true"><use href="#tp-i-archive"/></svg>
                     <span id="archiveLinkLabel">Архив</span>
                 </a>
@@ -831,7 +955,7 @@
                     <svg class="tp-icon tp-search-icon" aria-hidden="true"><use href="#tp-i-search"/></svg>
                     <input class="tp-search-input" id="classSearchInput" type="search" placeholder="Търси дисциплина..." autocomplete="off" spellcheck="false" aria-controls="classList">
                 </div>
-                <button id="addClassBtn" type="button" class="tp-btn-primary" aria-haspopup="dialog">
+                <button id="addClassBtn" type="button" class="tp-btn-primary" aria-haspopup="dialog" data-teacher-only>
                     <svg class="tp-icon tp-btn-icon" aria-hidden="true"><use href="#tp-i-plus"/></svg>
                     <span id="addClassBtnLabel">Нова дисциплина</span>
                 </button>
@@ -845,7 +969,8 @@
                 <li class="tp-skel-item" data-role="class-skeleton" aria-hidden="true"><div class="tp-card tp-card--skeleton"><span class="sk sk-line" style="--sk-w:52%"></span><span class="sk tp-skel-chevron"></span></div></li>
             </ul>
             <p class="sk-status-text" id="classListStatus" role="status">Зареждане на дисциплините…</p>
-            <p class="tp-empty" id="classListNone" hidden>Все още нямате дисциплини. Създайте първата с „Нова дисциплина“.</p>
+            <p class="tp-empty" id="classListNone" hidden data-teacher-only>Все още нямате дисциплини. Създайте първата с „Нова дисциплина“.</p>
+            <p class="tp-empty" id="classListNoneAssistant" hidden data-assistant-only data-i18n="ast_classes_empty">Все още не сте добавени към дисциплина. Преподавателят ви ще ви добави.</p>
             <p class="sk-stale" id="classListStale" hidden></p>
             <p class="tp-empty" id="classListEmpty" hidden></p>
             <p class="tp-visually-hidden" id="classSearchStatus" role="status" aria-live="polite"></p>
@@ -1004,6 +1129,58 @@
                     <button id="sendChatBtn" type="button">Изпрати</button>
                 </div>
             </div>
+        </section>
+
+        <!-- Асистенти (#assistants, teacher only): javascript/features/assistantsView.js -->
+        <section class="tp-page tp-view tp-view--assistants" id="assistantsSection" aria-labelledby="assistantsTitle" data-teacher-only>
+            <div class="tp-title-row">
+                <h1 class="tp-title" id="assistantsTitle" tabindex="-1" data-i18n="ast_nav">Асистенти</h1>
+            </div>
+            <p class="ast-intro" id="assistantsIntro" data-i18n="ast_intro">Асистентите влизат със своя имейл и парола и виждат само дисциплините, към които ги добавите. Могат да стартират скенера и да виждат присъствията, статистиката и историята на занятията, но не могат да създават дисциплини или да добавят и премахват студенти.</p>
+            <div class="tp-toolbar">
+                <div class="tp-search" role="search">
+                    <label class="tp-visually-hidden" for="assistantSearchInput" data-i18n="ast_search_label">Търси асистент</label>
+                    <svg class="tp-icon tp-search-icon" aria-hidden="true"><use href="#tp-i-search"/></svg>
+                    <input class="tp-search-input" id="assistantSearchInput" type="search" placeholder="Търси по име, имейл или дисциплина" data-i18n-attr="placeholder:ast_search_placeholder" autocomplete="off" spellcheck="false" aria-controls="assistantList">
+                </div>
+                <button id="addAssistantBtn" type="button" class="tp-btn-primary" aria-haspopup="dialog">
+                    <svg class="tp-icon tp-btn-icon" aria-hidden="true"><use href="#tp-i-plus"/></svg>
+                    <span data-i18n="ast_new">Нов асистент</span>
+                </button>
+            </div>
+            <p class="sk-status-text" id="assistantListStatus" role="status" data-i18n="ast_loading">Зареждане на асистентите…</p>
+            <div id="assistantRegion"></div>
+            <ul class="ast-list" id="assistantList" aria-labelledby="assistantsTitle" aria-busy="true"></ul>
+            <p class="tp-empty" id="assistantListNone" hidden data-i18n="ast_none">Все още нямате асистенти. Създайте първия с „Нов асистент“.</p>
+            <p class="tp-empty" id="assistantListNoMatch" hidden data-i18n="ast_no_match">Няма намерени асистенти.</p>
+            <p class="tp-visually-hidden" id="assistantSearchStatus" role="status" aria-live="polite"></p>
+        </section>
+
+        <!-- Профил (#profile, assistant only): javascript/features/profileView.js -->
+        <section class="tp-page tp-view tp-view--profile" id="profileSection" aria-labelledby="profileTitle" data-assistant-only>
+            <h1 class="tp-title" id="profileTitle" tabindex="-1" data-i18n="prf_nav">Профил</h1>
+            <div class="prf-card" id="profileCard" aria-busy="true">
+                <dl class="prf-list">
+                    <div class="prf-row"><dt data-i18n="ast_field_name">Име и фамилия</dt><dd id="profileName"><span class="sk sk-inline" style="--sk-w:9em" aria-hidden="true"></span></dd></div>
+                    <div class="prf-row"><dt data-i18n="prf_email">Имейл</dt><dd id="profileEmail"><span class="sk sk-inline" style="--sk-w:12em" aria-hidden="true"></span></dd></div>
+                    <div class="prf-row"><dt data-i18n="prf_role">Роля</dt><dd id="profileRole" data-i18n="prf_role_assistant">Асистент</dd></div>
+                    <div class="prf-row"><dt data-i18n="prf_teacher">Преподавател</dt><dd id="profileTeacher"><span class="sk sk-inline" style="--sk-w:9em" aria-hidden="true"></span></dd></div>
+                </dl>
+                <p class="prf-error" id="profileLoadError" role="alert" hidden></p>
+            </div>
+
+            <form class="prf-card prf-form" id="passwordForm" novalidate aria-labelledby="passwordFormTitle">
+                <h2 class="prf-subtitle" id="passwordFormTitle" data-i18n="prf_change_password">Смяна на паролата</h2>
+                <label class="prf-label" for="passwordCurrent" data-i18n="prf_current_password">Текуща парола</label>
+                <input class="prf-input" id="passwordCurrent" type="password" autocomplete="current-password">
+                <label class="prf-label" for="passwordNew" data-i18n="prf_new_password">Нова парола</label>
+                <input class="prf-input" id="passwordNew" type="password" autocomplete="new-password" aria-describedby="passwordNewHint">
+                <p class="prf-hint" id="passwordNewHint" data-i18n="ast_password_hint">Поне 8 символа, с латинска буква и цифра.</p>
+                <label class="prf-label" for="passwordRepeat" data-i18n="prf_repeat_password">Повторете новата парола</label>
+                <input class="prf-input" id="passwordRepeat" type="password" autocomplete="new-password">
+                <p class="prf-error" id="passwordError" role="alert" hidden></p>
+                <button type="submit" class="tp-btn-primary prf-submit" id="passwordSubmit" data-i18n="prf_change_password_btn">Смени паролата</button>
+            </form>
         </section>
 
     </main>

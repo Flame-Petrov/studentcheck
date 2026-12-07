@@ -21,6 +21,11 @@
  * Tokens are fixed strings (see `state.tokens`): `mock-teacher-token` for the
  * teacher, `mock-student-token` for the default student. Delete an entry from
  * `state.tokens` to make that session "expire" (the routes then answer 401).
+ *
+ * Assistants (Асистент): accounts the teacher created (`state.assistants`).
+ * They log in on /teacherLogin (role "assistant"), see only the classes in
+ * `state.courseAssistants`, and get 403 { code: 'role_not_allowed' } from the
+ * teacher-only routes (auth 'teacher'); routes with auth 'staff' take both.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -69,6 +74,18 @@ import { randomUUID } from 'node:crypto';
  * @property {string|null} started_at
  * @property {string|null} ended_at
  * @property {string|null} client_session_id
+ * @property {number|null} [started_by]  user id of whoever ran the scanner (null = the class's teacher)
+ */
+
+/**
+ * @typedef {Object} MockAssistant
+ * @property {number} id
+ * @property {number} teacher_id
+ * @property {string} full_name
+ * @property {string} email
+ * @property {string} password
+ * @property {string} email_encrypted
+ * @property {string|null} deleted_at
  */
 
 /**
@@ -90,7 +107,7 @@ import { randomUUID } from 'node:crypto';
 
 /**
  * @typedef {Object} MockState
- * @property {{ teacher: {email: string, password: string}, student: {facultyNumber: string, password: string} }} credentials
+ * @property {{ teacher: {email: string, password: string}, student: {facultyNumber: string, password: string}, assistant: {email: string, password: string} }} credentials
  * @property {MockTeacher[]} teachers
  * @property {MockStudent[]} students
  * @property {Array<{code: string, name_bg: string, name_en: string}>} degrees
@@ -103,7 +120,9 @@ import { randomUUID } from 'node:crypto';
  * @property {MockRecord[]} records
  * @property {Array<{teacher_id: number, plan: string|null, subscription_status: string|null, current_period_end: string|null, stripe_customer_id: string|null, stripe_subscription_id: string|null}>} billingAccounts
  * @property {string} billingPortalUrl  URL POST /api/billing/portal answers with
- * @property {Object<string, {role: 'teacher'|'student', id: number}>} tokens  bearer token -> session
+ * @property {MockAssistant[]} assistants
+ * @property {Array<{course_id: number, assistant_id: number}>} courseAssistants
+ * @property {Object<string, {role: 'teacher'|'student'|'assistant', id: number}>} tokens  bearer token -> session
  * @property {{ user: number, course: number, lesson: number }} nextIds
  * @property {MockRequestLog[]} requests  every request the mock received, in order
  * @property {string[]} unhandled  "METHOD /path" of requests no server route answers
@@ -168,6 +187,11 @@ const ATTENDANCE_STATUSES = [
 // ---------- Seed data ----------
 
 const TEACHER_SEED = { id: 1, full_name: 'Мария Иванова Петрова', email: 'teacher@example.com' };
+// The teacher's assistants: the first is in Микроикономика (id 11) and ran its last lesson
+const ASSISTANT_SEED = [
+    { id: 51, full_name: 'Иван Колев', email: 'assistant@example.com', classes: [11] },
+    { id: 52, full_name: 'Петя Стоянова', email: 'petya@example.com', classes: [] },
+];
 
 const STUDENT_SEED = [
     { id: 101, full_name: 'Георги Петров Димитров', email: 'georgi.dimitrov@example.com', faculty_number: '221234567', program: 'bachelor-industrial-management', study_year: 3, group_number: 37 },
@@ -363,11 +387,29 @@ export function createMockState(options = {}) {
         });
     }
 
+    /** @type {MockAssistant[]} */
+    const assistants = ASSISTANT_SEED.map((a) => ({
+        id: a.id,
+        teacher_id: TEACHER_SEED.id,
+        full_name: a.full_name,
+        email: a.email,
+        password: DEFAULT_PASSWORD,
+        email_encrypted: fakeCiphertext(a.email, a.id),
+        deleted_at: null,
+    }));
+    const courseAssistants = ASSISTANT_SEED.flatMap((a) => a.classes.map((courseId) => ({ course_id: courseId, assistant_id: a.id })));
+    for (const lesson of lessons) lesson.started_by = TEACHER_SEED.id;
+    const lastMicro = lessons.filter((l) => l.course_id === 11).sort(compareLessons).at(-1);
+    if (lastMicro) lastMicro.started_by = ASSISTANT_SEED[0].id;
+
     return {
         credentials: {
             teacher: { email: TEACHER_SEED.email, password: DEFAULT_PASSWORD },
             student: { facultyNumber: '221234567', password: DEFAULT_PASSWORD },
+            assistant: { email: ASSISTANT_SEED[0].email, password: DEFAULT_PASSWORD },
         },
+        assistants,
+        courseAssistants,
         teachers,
         students,
         degrees: structuredClone(DEGREES),
@@ -575,13 +617,15 @@ function issueToken(state, role, id) {
     return token;
 }
 
-function teacherLoginBody(state, teacher) {
-    const token = issueToken(state, 'teacher', teacher.id);
+function teacherLoginBody(state, teacher, role = 'teacher') {
+    const token = issueToken(state, role, teacher.id);
     return {
-        message: 'Teacher login successful',
+        message: role === 'assistant' ? 'Assistant login successful' : 'Teacher login successful',
+        role,
         teacher: {
             email: teacher.email.toLowerCase(),
             fullName: teacher.full_name,
+            role,
         },
         token,
         accessToken: token,
@@ -625,17 +669,39 @@ function parseAuthorizationHeader(header) {
     return { ok: true, token: parts[1] };
 }
 
-/** @returns {{ id: number } | { response: ReturnType<typeof send> }} */
+/**
+ * role: 'teacher' (requireTeacherAuth: an assistant gets 403), 'staff'
+ * (requireStaffAuth: teacher or assistant), 'assistant', or 'student'.
+ * @returns {{ id: number, role: string } | { response: ReturnType<typeof send> }}
+ */
 function authenticate(state, headers, role) {
     const parsed = parseAuthorizationHeader(headers.authorization);
     if (!parsed.ok) return { response: send(401, { error: parsed.error }) };
     const session = state.tokens[parsed.token];
     const invalid = { response: send(401, { error: 'Invalid or expired token' }) };
-    if (!session || session.role !== role) return invalid;
-    const exists = role === 'teacher'
+    if (!session) return invalid;
+    if (role === 'student') {
+        return session.role === 'student' && state.students.some((s) => s.id === session.id) ? { id: session.id, role: 'student' } : invalid;
+    }
+    if (session.role !== 'teacher' && session.role !== 'assistant') return invalid;
+    const exists = session.role === 'teacher'
         ? state.teachers.some((t) => t.id === session.id)
-        : state.students.some((s) => s.id === session.id);
-    return exists ? { id: session.id } : invalid;
+        : state.assistants.some((a) => a.id === session.id && !a.deleted_at);
+    if (!exists) return invalid;
+    const allowed = role === 'staff' ? ['teacher', 'assistant'] : [role];
+    if (!allowed.includes(session.role)) {
+        return { response: send(403, { error: session.role === 'assistant' ? 'Not available for assistants' : 'Only for assistants', code: 'role_not_allowed' }) };
+    }
+    return { id: session.id, role: session.role };
+}
+
+/** Classes this user may see: a teacher's own, or the ones an assistant is assigned to. */
+function visibleClasses(ctx) {
+    if (ctx.assistantId) {
+        const ids = new Set(ctx.state.courseAssistants.filter((ca) => ca.assistant_id === ctx.assistantId).map((ca) => ca.course_id));
+        return ctx.state.classes.filter((c) => !c.archived_at && !c.deleted_at && ids.has(c.id));
+    }
+    return activeClassesOf(ctx.state, ctx.teacherId);
 }
 
 /** requireOwnedClass: class_id from body or query; invalid ids are left to the route. */
@@ -645,6 +711,11 @@ function ownedClassCheck(ctx) {
     if (!Number.isInteger(classId) || classId <= 0) return null;
     const course = activeClass(ctx.state, classId);
     if (!course) return send(404, { error: 'Class not found' });
+    // requireClassAccess: an assistant must be assigned to the class
+    if (ctx.assistantId) {
+        const assigned = ctx.state.courseAssistants.some((ca) => ca.course_id === classId && ca.assistant_id === ctx.assistantId);
+        return assigned ? null : send(403, { error: 'Class is not assigned to this assistant' });
+    }
     if (course.teacher_id !== ctx.teacherId) return send(403, { error: 'Class does not belong to authenticated teacher' });
     return null;
 }
@@ -678,6 +749,7 @@ function teacherCourseAnyState(ctx, classId, forbiddenMessage) {
  * @property {any} body
  * @property {Object<string, string>} headers
  * @property {number} [teacherId]
+ * @property {number} [assistantId]
  * @property {number} [studentId]
  */
 
@@ -694,8 +766,14 @@ function teacherLogin(ctx) {
     if (!email || !password) return send(401, { error: 'Invalid credentials' });
     const emailNorm = normalize(email);
     const teacher = ctx.state.teachers.find((t) => normalize(t.email) === emailNorm);
-    if (!teacher || teacher.password !== password) return send(401, { error: 'Invalid credentials' });
-    return send(200, teacherLoginBody(ctx.state, teacher));
+    if (teacher) {
+        if (teacher.password !== password) return send(401, { error: 'Invalid credentials' });
+        return send(200, teacherLoginBody(ctx.state, teacher));
+    }
+    // Teachers and assistants log in here; a deleted assistant cannot
+    const assistant = ctx.state.assistants.find((a) => !a.deleted_at && normalize(a.email) === emailNorm);
+    if (!assistant || assistant.password !== password) return send(401, { error: 'Invalid credentials' });
+    return send(200, teacherLoginBody(ctx.state, assistant, 'assistant'));
 }
 
 function studentLogin(ctx) {
@@ -839,12 +917,12 @@ function getClasses(ctx) {
     if (classIdRaw !== undefined) {
         const classId = parsePositiveInteger(classIdRaw);
         if (!classId) return send(400, { error: 'class_id must be a positive integer' });
-        const course = activeClass(state, classId);
-        if (!course || course.teacher_id !== ctx.teacherId) return send(404, { error: 'Class not found' });
+        const course = visibleClasses(ctx).find((c) => c.id === classId);
+        if (!course) return send(404, { error: 'Class not found' });
         const row = classRow(state, course);
         return send(200, { message: 'Class fetched', class: row, classes: [row] });
     }
-    const classes = activeClassesOf(state, ctx.teacherId)
+    const classes = visibleClasses(ctx)
         .sort((a, b) => b.id - a.id)
         .map((c) => classRow(state, c));
     return send(200, { message: 'Classes fetched', classes });
@@ -1143,7 +1221,10 @@ function finishAttendance(ctx) {
         lesson.started_at = earliest(lesson.started_at, startedAt);
         lesson.ended_at = latest(lesson.ended_at, endedAt);
     } else {
-        lesson = { id: state.nextIds.lesson++, course_id: classIdNum, started_at: startedAt, ended_at: endedAt, client_session_id: sessionId };
+        lesson = {
+            id: state.nextIds.lesson++, course_id: classIdNum, started_at: startedAt, ended_at: endedAt, client_session_id: sessionId,
+            started_by: ctx.assistantId ?? ctx.teacherId ?? null,
+        };
         state.lessons.push(lesson);
     }
 
@@ -1202,7 +1283,7 @@ function attendanceSummary(ctx) {
 
 function statisticsStudents(ctx) {
     const { state } = ctx;
-    const courses = activeClassesOf(state, ctx.teacherId).sort((a, b) => byName(a.name, b.name) || a.id - b.id);
+    const courses = visibleClasses(ctx).sort((a, b) => byName(a.name, b.name) || a.id - b.id);
     const courseIds = new Set(courses.map((c) => c.id));
     const lessons = state.lessons.filter((l) => courseIds.has(l.course_id)).sort(compareLessons);
     const lessonCourse = new Map(lessons.map((l) => [l.id, l.course_id]));
@@ -1287,14 +1368,217 @@ function billingWebhook(ctx) {
     return send(400, { error: 'Webhook signature verification failed' });
 }
 
+// ---------- Assistants (server.js: /assistants, /classes/assistants, /classes/lessons, /account) ----------
+
+const ASSISTANT_EMAIL_TAKEN = { error: 'This email is already in use', code: 'email_taken' };
+const WEAK_PASSWORD = { error: 'Password must be at least 8 characters and contain a letter and a digit', code: 'weak_password' };
+const isAcceptablePassword = (value) => typeof value === 'string' && value.length >= 8 && value.length <= 200 && /[A-Za-z]/.test(value) && /\d/.test(value);
+const lowerText = (value) => String(value ?? '').toLocaleLowerCase('bg').replace(/\s+/g, ' ').trim();
+
+function emailTaken(state, email, exceptId = null) {
+    const norm = normalize(email);
+    return state.teachers.some((t) => normalize(t.email) === norm)
+        || state.students.some((x) => normalize(x.email) === norm)
+        || state.assistants.some((a) => !a.deleted_at && a.id !== exceptId && normalize(a.email) === norm);
+}
+
+function ownAssistant(ctx, id) {
+    return ctx.state.assistants.find((a) => a.id === id && a.teacher_id === ctx.teacherId && !a.deleted_at) || null;
+}
+
+function assistantRow(state, a) {
+    const classes = state.courseAssistants
+        .filter((ca) => ca.assistant_id === a.id)
+        .map((ca) => activeClass(state, ca.course_id))
+        .filter((c) => c && c.teacher_id === a.teacher_id)
+        .sort((x, y) => byName(x.name, y.name) || x.id - y.id)
+        .map((c) => ({ id: c.id, name: c.name, class_type: c.class_type }));
+    return { id: a.id, full_name: a.full_name, email: a.email.toLowerCase(), created_at: iso(Date.now()), classes };
+}
+
+function readAssistantFields(body, required) {
+    const values = {};
+    if (body.full_name !== undefined || required.includes('full_name')) {
+        const fullName = typeof body.full_name === 'string' ? body.full_name.replace(/\s+/g, ' ').trim() : '';
+        if (!fullName || fullName.length > 120) return { response: send(400, { error: 'full_name is required (at most 120 characters)', code: 'invalid_name' }) };
+        values.full_name = fullName;
+    }
+    if (body.email !== undefined || required.includes('email')) {
+        const email = normalize(typeof body.email === 'string' ? body.email : '');
+        if (!EMAIL_REGEX.test(email)) return { response: send(400, { error: 'A valid email is required', code: 'invalid_email' }) };
+        values.email = email;
+    }
+    if (body.password !== undefined || required.includes('password')) {
+        if (!isAcceptablePassword(body.password)) return { response: send(400, WEAK_PASSWORD) };
+        values.password = body.password;
+    }
+    return { values };
+}
+
+function listAssistants(ctx) {
+    const rows = ctx.state.assistants
+        .filter((a) => a.teacher_id === ctx.teacherId && !a.deleted_at)
+        .sort((a, b) => byName(a.full_name, b.full_name) || a.id - b.id)
+        .map((a) => assistantRow(ctx.state, a));
+    const q = lowerText(ctx.query.search);
+    const assistants = q
+        ? rows.filter((a) => lowerText(a.full_name).includes(q) || lowerText(a.email).includes(q) || a.classes.some((c) => lowerText(c.name).includes(q)))
+        : rows;
+    return send(200, { assistants });
+}
+
+function createAssistantRoute(ctx) {
+    const read = readAssistantFields(ctx.body || {}, ['full_name', 'email', 'password']);
+    if ('response' in read) return read.response;
+    const { values } = read;
+    if (emailTaken(ctx.state, values.email)) return send(409, ASSISTANT_EMAIL_TAKEN);
+    const id = ctx.state.nextIds.user++;
+    const assistant = {
+        id, teacher_id: /** @type {number} */ (ctx.teacherId), full_name: values.full_name, email: values.email,
+        password: values.password, email_encrypted: fakeCiphertext(values.email, id), deleted_at: null,
+    };
+    ctx.state.assistants.push(assistant);
+    return send(201, { message: 'Assistant created', assistant: assistantRow(ctx.state, assistant) });
+}
+
+function updateAssistantRoute(ctx) {
+    const body = ctx.body || {};
+    const id = parsePositiveInteger(body.assistant_id);
+    const read = readAssistantFields(body, []);
+    if ('response' in read) return read.response;
+    const { values } = read;
+    if (!Object.keys(values).length) return send(400, { error: 'Nothing to change: send full_name, email or password' });
+    if (!id) return send(400, { error: 'assistant_id must be a positive integer' });
+    const assistant = ownAssistant(ctx, id);
+    if (!assistant) return send(404, { error: 'Assistant not found' });
+    if (values.email && emailTaken(ctx.state, values.email, id)) return send(409, ASSISTANT_EMAIL_TAKEN);
+    Object.assign(assistant, values);
+    return send(200, { message: 'Assistant updated', assistant: assistantRow(ctx.state, assistant) });
+}
+
+function deleteAssistantRoute(ctx) {
+    const id = parsePositiveInteger(ctx.body?.assistant_id ?? ctx.query.assistant_id);
+    if (!id) return send(400, { error: 'assistant_id must be a positive integer' });
+    const assistant = ownAssistant(ctx, id);
+    if (!assistant) return send(404, { error: 'Assistant not found' });
+    assistant.deleted_at = iso(Date.now());
+    ctx.state.courseAssistants = ctx.state.courseAssistants.filter((ca) => ca.assistant_id !== id);
+    return send(200, { message: 'Assistant deleted', assistant_id: id });
+}
+
+function classAssistantsRoute(ctx) {
+    const classId = parsePositiveInteger(ctx.query.class_id);
+    if (!classId) return send(400, { error: 'class_id must be a positive integer' });
+    const assistants = ctx.state.courseAssistants
+        .filter((ca) => ca.course_id === classId)
+        .map((ca) => ctx.state.assistants.find((a) => a.id === ca.assistant_id && !a.deleted_at))
+        .filter(Boolean)
+        .sort((a, b) => byName(a.full_name, b.full_name) || a.id - b.id)
+        .map((a) => ({ id: a.id, full_name: a.full_name, email: a.email.toLowerCase(), assigned_at: iso(Date.now()) }));
+    return send(200, { assistants });
+}
+
+function assignAssistantRoute(ctx) {
+    const classId = parsePositiveInteger(ctx.body?.class_id);
+    const assistantId = parsePositiveInteger(ctx.body?.assistant_id);
+    if (!classId) return send(400, { error: 'class_id must be a positive integer' });
+    if (!assistantId) return send(400, { error: 'assistant_id must be a positive integer' });
+    if (!ownAssistant(ctx, assistantId)) return send(404, { error: 'Assistant not found' });
+    const exists = ctx.state.courseAssistants.some((ca) => ca.course_id === classId && ca.assistant_id === assistantId);
+    if (!exists) ctx.state.courseAssistants.push({ course_id: classId, assistant_id: assistantId });
+    return send(exists ? 200 : 201, { message: exists ? 'Assistant already assigned' : 'Assistant assigned', class_id: classId, assistant_id: assistantId });
+}
+
+function unassignAssistantRoute(ctx) {
+    const classId = parsePositiveInteger(ctx.body?.class_id);
+    const assistantId = parsePositiveInteger(ctx.body?.assistant_id);
+    if (!classId || !assistantId) return send(400, { error: 'class_id and assistant_id must be positive integers' });
+    const before = ctx.state.courseAssistants.length;
+    ctx.state.courseAssistants = ctx.state.courseAssistants.filter((ca) => !(ca.course_id === classId && ca.assistant_id === assistantId));
+    if (ctx.state.courseAssistants.length === before) return send(404, { error: 'Assistant is not assigned to this class' });
+    return send(200, { message: 'Assistant removed from class', class_id: classId, assistant_id: assistantId });
+}
+
+function lessonSummary(state, lesson) {
+    const course = anyStateClass(state, lesson.course_id);
+    const starterId = lesson.started_by ?? course?.teacher_id ?? null;
+    const teacher = state.teachers.find((t) => t.id === starterId);
+    const assistant = state.assistants.find((a) => a.id === starterId);
+    const records = state.records.filter((r) => r.lesson_id === lesson.id);
+    return {
+        id: lesson.id,
+        started_at: iso(lesson.started_at),
+        ended_at: iso(lesson.ended_at),
+        started_by: teacher
+            ? { id: teacher.id, full_name: teacher.full_name, role: 'teacher', deleted: false }
+            : assistant ? { id: assistant.id, full_name: assistant.full_name, role: 'assistant', deleted: Boolean(assistant.deleted_at) } : null,
+        present_count: records.filter((r) => countsAsPresent(state, r.status_code)).length,
+        total_count: records.length,
+    };
+}
+
+function classLessonsRoute(ctx) {
+    const classId = parsePositiveInteger(ctx.query.class_id);
+    if (!classId) return send(400, { error: 'class_id must be a positive integer' });
+    const lessons = lessonsOf(ctx.state, classId)
+        .slice()
+        .sort((a, b) => -compareLessons(a, b))
+        .map((l) => lessonSummary(ctx.state, l));
+    return send(200, { lessons });
+}
+
+function classLessonDetailRoute(ctx) {
+    const classId = parsePositiveInteger(ctx.query.class_id);
+    const lessonId = parsePositiveInteger(ctx.query.lesson_id);
+    if (!classId || !lessonId) return send(400, { error: 'class_id and lesson_id must be positive integers' });
+    const lesson = lessonById(ctx.state, lessonId);
+    if (!lesson || lesson.course_id !== classId) return send(404, { error: 'Lesson not found' });
+    const records = ctx.state.records
+        .filter((r) => r.lesson_id === lessonId)
+        .map((r) => ({ r, student: findStudentById(ctx.state, r.student_id) }))
+        .filter((x) => x.student)
+        .sort((a, b) => byName(a.student.full_name, b.student.full_name) || a.r.student_id - b.r.student_id)
+        .map(({ r, student }) => ({
+            student_id: r.student_id,
+            full_name: student.full_name,
+            faculty_number: canonicalFacultyNumber(student.faculty_number),
+            status: r.status_code,
+            present: countsAsPresent(ctx.state, r.status_code),
+            joined_at: iso(r.joined_at),
+            left_at: iso(r.left_at),
+        }));
+    return send(200, { lesson: lessonSummary(ctx.state, lesson), records });
+}
+
+function accountRoute(ctx) {
+    if (ctx.assistantId) {
+        const a = ctx.state.assistants.find((x) => x.id === ctx.assistantId);
+        const teacher = ctx.state.teachers.find((t) => t.id === a?.teacher_id);
+        return send(200, { account: { full_name: a?.full_name, email: a?.email.toLowerCase(), role: 'assistant', teacher_name: teacher?.full_name ?? null } });
+    }
+    const t = ctx.state.teachers.find((x) => x.id === ctx.teacherId);
+    return send(200, { account: { full_name: t?.full_name, email: t?.email.toLowerCase(), role: 'teacher', teacher_name: null } });
+}
+
+function accountPasswordRoute(ctx) {
+    const { current_password: current, new_password: next } = ctx.body || {};
+    if (typeof current !== 'string' || !current) return send(400, { error: 'current_password is required', code: 'current_password_required' });
+    if (!isAcceptablePassword(next)) return send(400, WEAK_PASSWORD);
+    const assistant = ctx.state.assistants.find((a) => a.id === ctx.assistantId);
+    if (!assistant) return send(404, { error: 'Account not found' });
+    if (assistant.password !== current) return send(400, { error: 'Current password is wrong', code: 'wrong_password' });
+    assistant.password = next;
+    return send(200, { message: 'Password changed' });
+}
+
 // ---------- Routing ----------
 
 /**
  * @typedef {Object} RouteDef
  * @property {string} method  HTTP method, or '*' for any
  * @property {string} pattern  Express-style path, e.g. '/student/courses/:classId/lessons'
- * @property {'teacher'|'student'|null} auth
- * @property {boolean} [ownedClass]  runs requireOwnedClass after auth
+ * @property {'teacher'|'staff'|'assistant'|'student'|null} auth
+ * @property {boolean} [ownedClass]  runs requireOwnedClass (requireClassAccess for an assistant) after auth
  * @property {boolean} [rawBody]  no JSON Content-Type check (Stripe webhook)
  * @property {(ctx: Ctx) => ReturnType<typeof send>} handler
  */
@@ -1313,7 +1597,7 @@ const ROUTES = [
     { method: 'POST', pattern: '/registration', auth: null, handler: registration },
     { method: 'GET', pattern: '/students', auth: 'teacher', handler: listStudents },
     { method: 'POST', pattern: '/classes', auth: 'teacher', handler: createClass },
-    { method: 'GET', pattern: '/classes', auth: 'teacher', handler: getClasses },
+    { method: 'GET', pattern: '/classes', auth: 'staff', handler: getClasses },
     { method: 'PUT', pattern: '/classes', auth: 'teacher', handler: updateClass },
     { method: 'DELETE', pattern: '/classes', auth: 'teacher', handler: archiveClass },
     { method: 'POST', pattern: '/classes/archive', auth: 'teacher', handler: archiveClass },
@@ -1321,17 +1605,28 @@ const ROUTES = [
     { method: 'POST', pattern: '/classes/restore', auth: 'teacher', handler: restoreClass },
     { method: 'DELETE', pattern: '/classes/archived', auth: 'teacher', handler: deleteArchivedClass },
     { method: 'POST', pattern: '/class_students', auth: 'teacher', handler: addClassStudents },
-    { method: 'GET', pattern: '/class_students', auth: 'teacher', ownedClass: true, handler: getClassStudents },
+    { method: 'GET', pattern: '/class_students', auth: 'staff', ownedClass: true, handler: getClassStudents },
     { method: 'GET', pattern: '/student/courses', auth: 'student', handler: studentCourses },
     { method: 'GET', pattern: '/student/courses/:classId/lessons', auth: 'student', handler: studentCourseLessons },
-    { method: 'POST', pattern: '/attendance/finish', auth: 'teacher', ownedClass: true, handler: finishAttendance },
-    { method: 'GET', pattern: '/attendance/timestamps', auth: 'teacher', ownedClass: true, handler: attendanceTimestamps },
-    { method: 'GET', pattern: '/attendance/history', auth: 'teacher', ownedClass: true, handler: attendanceHistory },
-    { method: 'GET', pattern: '/attendance/summary', auth: 'teacher', ownedClass: true, handler: attendanceSummary },
-    { method: 'GET', pattern: '/statistics/students', auth: 'teacher', handler: statisticsStudents },
+    { method: 'POST', pattern: '/attendance/finish', auth: 'staff', ownedClass: true, handler: finishAttendance },
+    { method: 'GET', pattern: '/attendance/timestamps', auth: 'staff', ownedClass: true, handler: attendanceTimestamps },
+    { method: 'GET', pattern: '/attendance/history', auth: 'staff', ownedClass: true, handler: attendanceHistory },
+    { method: 'GET', pattern: '/attendance/summary', auth: 'staff', ownedClass: true, handler: attendanceSummary },
+    { method: 'GET', pattern: '/statistics/students', auth: 'staff', handler: statisticsStudents },
+    { method: 'GET', pattern: '/assistants', auth: 'teacher', handler: listAssistants },
+    { method: 'POST', pattern: '/assistants', auth: 'teacher', handler: createAssistantRoute },
+    { method: 'PUT', pattern: '/assistants', auth: 'teacher', handler: updateAssistantRoute },
+    { method: 'DELETE', pattern: '/assistants', auth: 'teacher', handler: deleteAssistantRoute },
+    { method: 'GET', pattern: '/classes/assistants', auth: 'teacher', ownedClass: true, handler: classAssistantsRoute },
+    { method: 'POST', pattern: '/classes/assistants', auth: 'teacher', ownedClass: true, handler: assignAssistantRoute },
+    { method: 'DELETE', pattern: '/classes/assistants', auth: 'teacher', ownedClass: true, handler: unassignAssistantRoute },
+    { method: 'GET', pattern: '/classes/lessons', auth: 'staff', ownedClass: true, handler: classLessonsRoute },
+    { method: 'GET', pattern: '/classes/lessons/detail', auth: 'staff', ownedClass: true, handler: classLessonDetailRoute },
+    { method: 'GET', pattern: '/account', auth: 'staff', handler: accountRoute },
+    { method: 'PUT', pattern: '/account/password', auth: 'assistant', handler: accountPasswordRoute },
     { method: 'POST', pattern: '/class_students/remove', auth: 'teacher', handler: removeClassStudent },
     { method: 'POST', pattern: '/update_completed_classes_count', auth: 'teacher', handler: updateCompletedClassesCount },
-    { method: 'POST', pattern: '/support/chat', auth: 'teacher', handler: supportChat },
+    { method: 'POST', pattern: '/support/chat', auth: 'staff', handler: supportChat },
 ];
 
 /** Express matching: case-insensitive, an optional trailing slash. */
@@ -1411,7 +1706,8 @@ function dispatch(state, options, req) {
     if (route.auth) {
         const auth = authenticate(state, headers, route.auth);
         if ('response' in auth) return auth.response;
-        if (route.auth === 'teacher') ctx.teacherId = auth.id;
+        if (auth.role === 'teacher') ctx.teacherId = auth.id;
+        else if (auth.role === 'assistant') ctx.assistantId = auth.id;
         else ctx.studentId = auth.id;
     }
     if (route.ownedClass) {
@@ -1500,7 +1796,7 @@ export async function installMockApi(page, state = createMockState(), options = 
  * successful login (and what window.prepareSessionFor does before that).
  * Applied once per tab, so a logout inside the test is not undone by the next
  * navigation; another loginAs() call applies again.
- * @param {{ nonce: string, role: 'teacher'|'student', scope: string, email?: string, token: string, expiresIn: number, loginData?: any }} args
+ * @param {{ nonce: string, role: 'teacher'|'assistant'|'student', scope: string, email?: string, token: string, expiresIn: number, loginData?: any }} args
  */
 function seedSignedInSession(args) {
     try {
@@ -1524,11 +1820,12 @@ function seedSignedInSession(args) {
         ls.setItem('sc.lastAccount', args.scope);
 
         const expiresAt = String(Date.now() + Number(args.expiresIn || 0) * 1000);
-        if (args.role === 'teacher') {
-            // handleTeacherLogin() in index.js
+        if (args.role === 'teacher' || args.role === 'assistant') {
+            // handleTeacherLogin() in index.js (assistants use the teacher page)
             ss.setItem('teacherData', JSON.stringify({ email: args.email }));
             ss.setItem('auth.teacher.token', args.token);
             ss.setItem('auth.teacher.expiresAt', expiresAt);
+            ss.setItem('auth.teacher.role', args.role);
             ['authToken', 'token', 'accessToken', 'jwt'].forEach((k) => {
                 ss.removeItem(k);
                 ls.removeItem(k);
@@ -1552,7 +1849,7 @@ function seedSignedInSession(args) {
  * Put the app into a signed-in state the way the real login flow does,
  * before any page script runs (page.addInitScript).
  * @param {Page} page
- * @param {'teacher'|'student'} role
+ * @param {'teacher'|'assistant'|'student'} role
  * @param {MockState} [state]
  * @param {{ email?: string, facultyNumber?: string }} [options]  which account (default: state.credentials)
  * @returns {Promise<void>}
@@ -1566,6 +1863,16 @@ export async function loginAs(page, role, state = createMockState(), options = {
         const body = teacherLoginBody(state, teacher);
         await page.addInitScript(seedSignedInSession, {
             nonce, role, scope: `teacher:${email}`, email, token: body.token, expiresIn: body.expiresIn,
+        });
+        return;
+    }
+    if (role === 'assistant') {
+        const email = normalize(options.email ?? state.credentials.assistant.email);
+        const assistant = state.assistants.find((a) => !a.deleted_at && normalize(a.email) === email);
+        if (!assistant) throw new Error(`loginAs: no assistant with email ${email}`);
+        const body = teacherLoginBody(state, assistant, 'assistant');
+        await page.addInitScript(seedSignedInSession, {
+            nonce, role, scope: `assistant:${email}`, email, token: body.token, expiresIn: body.expiresIn,
         });
         return;
     }
