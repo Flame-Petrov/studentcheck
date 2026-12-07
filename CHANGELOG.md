@@ -34,6 +34,15 @@ users or maintainers will notice.
 
 ### Changed
 
+- All modals are native `<dialog>` elements (top layer, inert page behind,
+  dialog semantics); Escape now also cancels the confirmation dialog.
+- Data kept on the device (rosters, class map, all students, unsaved scans) is
+  scoped to the signed-in account and versioned; older data moves over once.
+- JavaScript finds elements through `data-role` / `data-action` attributes,
+  never through CSS classes.
+- Module layers are enforced by ESLint and documented in `docs/ARCHITECTURE.md`;
+  the core modules are type-checked through JSDoc.
+- Dates are formatted with reused `Intl` formatters.
 - Line endings normalized to LF (`.gitattributes`).
 - Removed about 60 unused imports and dead helper functions.
 
